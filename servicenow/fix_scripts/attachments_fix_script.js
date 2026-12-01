@@ -7,6 +7,7 @@ var DRY_RUN = false;   // FULL LOAD setting (true = list only)
 var TABLES = ['pm_project', 'pm_project_task', 'dmn_demand', 'issue', 'risk'];   // records with an ASANA:/ADAPTIVE: correlation_id
 var ONLY = [];   // ✏️ project correlation ids = the project AND all its tasks. Test on a few first: correlation_ids, e.g. ['ADAPTIVE:/Project/{05506AB6-...}', 'ASANA:1219075311754614']
                 //    [] = every migrated record
+var SOURCE = 'asana';   // ✏️ 'asana' = Asana records only, 'adaptive' = Adaptive only, 'both' = all migrated records
 var MAX_MB = 0;                                                   // 0 = no limit (every stored file is copied);
                                                                   // ServiceNow's own max size (com.glide.attachment.max_size) still applies
 
@@ -119,7 +120,7 @@ function adaptiveFiles(gr, id) {
     });
 }
 
-gs.log('Attachments script ' + VERSION, LOG);
+gs.log('Attachments script ' + VERSION + ' | SOURCE ' + SOURCE + ' | ONLY ' + (ONLY.length ? ONLY.join(',') : 'all'), LOG);
 TABLES.forEach(function (table) {
     var gr = new GlideRecord(table);
     if (!gr.isValidField('correlation_id')) {                  // e.g. risk on this instance: no Correlation ID field
@@ -130,6 +131,8 @@ TABLES.forEach(function (table) {
         var oc = gr.addQuery('correlation_id', 'IN', ONLY.join(','));
         if (table == 'pm_project_task') oc.addOrCondition('top_task.correlation_id', 'IN', ONLY.join(','));
     }
+    else if (SOURCE == 'asana') gr.addQuery('correlation_id', 'STARTSWITH', 'ASANA:');
+    else if (SOURCE == 'adaptive') gr.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:');
     else gr.addQuery('correlation_id', 'STARTSWITH', 'ASANA:').addOrCondition('correlation_id', 'STARTSWITH', 'ADAPTIVE:');
     gr.query();
     while (gr.next()) {
