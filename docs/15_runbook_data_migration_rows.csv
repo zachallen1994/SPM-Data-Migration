@@ -5,6 +5,7 @@ Step No.,Step,Responsible,Estimate (all 381 projects),Notes
 16.3,"x_mig.migration_running = true; notifications suppressed (row 13); 'Restrict time card to unassigned user' inactive (row 12)",BSMH/GF,5 min,
 16.4,"Old maps inactive: Adaptive Capex Budget, Adaptive Opex Budget, Adaptive Capex Actuals, Adaptive Opex Actuals",GF,5 min,Prevents duplicate budget lines.
 16.6,"Each resource has exactly ONE resource group on their employee profile (TEST, PROD)",BSMH (Implementation),TBD,"Resource assignments take the group from it; done before the resource load."
+16.7,"Active resources have no past Employment end date on their employee profile (TEST, PROD)",BSMH (Implementation / HR data),TBD,"Otherwise ""…is not available"" and the assignment loads with 0 hours."
 16.5,"Portfolio 'Construction' exists; rate models, cost types (incl. Other Opex / Other Capex), fiscal years, Groups choice 'Business Partners'",BSMH (Implementation),TBD,Reference data - not in the update sets.
 17,Data Migration - once,,,
 17.1,1. Adaptive Programs - API -> Import Adaptive Programs,GF,1 min,
