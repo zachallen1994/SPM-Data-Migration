@@ -7,6 +7,7 @@
 //   Field map: Use source script, Target field = operational_work_type (MANDATORY) -> PART F
 //   Field map: Use source script, Target field = effort (hours)                    -> PART G
 //   Transform Scripts: onBefore                                           -> PART E
+//   Transform Scripts: onAfter, Order 100 (effort re-save)               -> PART H
 // Coalescing on task + resource means one assignment per person per project/task; re-runs update it.
 // Target fields (confirmed in the dictionary): task, user_resource, start_date, end_date, operational_work_type
 // (start_date, end_date and operational_work_type are mandatory).
@@ -131,3 +132,23 @@ answer = (function transformEntry(source) {
     if (isNaN(h) || h <= 0) return '';
     return String(Math.round(h * 100) / 100);
 })(source);
+
+// ---------- PART H: onAfter (Order 100) - put Adaptive's hours back if ServiceNow reset the effort on insert ----------
+// TEST, clean load of Powdersville: staging had Total Assignment for everyone, yet ~20 project assignments saved with
+// effort 0 (the same pattern as the planned dates the planning engine reset on insert). This reads the saved record
+// back; if its effort is not Adaptive's hours, it sets them again and saves once. Logs a warning when it still does not stick.
+(function runTransformScript(source, map, log, target) {
+    var h = parseFloat(source.getValue('u_total_assignment'));
+    if (isNaN(h) || h <= 0) h = parseFloat(source.getValue('u_work'));
+    if (isNaN(h) || h <= 0) return;
+    h = Math.round(h * 100) / 100;
+    var a = new GlideRecord('sn_plng_att_core_resource_assignment');
+    if (!a.get(target.getUniqueValue())) return;
+    if (Math.abs((parseFloat(a.getValue('effort')) || 0) - h) < 0.01) return;      // already right
+    a.setValue('effort', String(h));
+    a.update();
+    a = new GlideRecord('sn_plng_att_core_resource_assignment');
+    if (a.get(target.getUniqueValue()) && Math.abs((parseFloat(a.getValue('effort')) || 0) - h) >= 0.01)
+        log.warn('Effort still ' + a.getValue('effort') + ' after re-save for ' + source.u_resource_name + ' on ' +
+            a.getDisplayValue('task') + ' (Adaptive ' + h + ' h)');
+})(source, map, log, target);
