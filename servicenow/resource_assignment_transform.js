@@ -6,7 +6,6 @@
 //   Field map: Use source script, Target field = end_date,   Date format yyyy-MM-dd HH:mm:ss -> PART C/D (FIELD = 'end')
 //   Field map: Use source script, Target field = operational_work_type (MANDATORY) -> PART F
 //   Field map: Use source script, Target field = effort (hours)                    -> PART G
-//   Field map: Use source script, Target field = planned_schedule (only after the manual test) -> PART I
 //   Transform Scripts: onBefore                                           -> PART E
 // Coalescing on task + resource means one assignment per person per project/task; re-runs update it.
 // Target fields (confirmed in the dictionary): task, user_resource, start_date, end_date, operational_work_type
@@ -131,19 +130,4 @@ answer = (function transformEntry(source) {
     if (isNaN(h) || h <= 0) h = parseFloat(source.getValue('u_work'));
     if (isNaN(h) || h <= 0) return '';
     return String(Math.round(h * 100) / 100);
-})(source);
-
-// ---------- PART I: field map -> planned_schedule (Use source script) - ONLY after the manual test passes ----------
-// Why: users' personal (on-call) schedules have no working time, so "Validate Resource availability" leaves the
-// assignment at 0 hours. User schedules must NOT be changed. SPM copies the user's schedule onto the assignment's own
-// field planned_schedule (Planned schedule); this sets that field to the standard Resource Management schedule instead,
-// so the user record is untouched. Manual test first (TEST): on a 0-hours assignment set Planned schedule = the
-// default schedule + Effort = Adaptive hours, Save - if the hours stick, add this field map and re-run the transform.
-answer = (function transformEntry(source) {
-    var NAME = 'Resource Management Schedule';      // ✏️ exact name of the default schedule in the Resource Management properties
-    var s = new GlideRecord('cmn_schedule');
-    s.addQuery('name', NAME);
-    s.setLimit(1);
-    s.query();
-    return s.next() ? s.getUniqueValue() : '';
 })(source);
