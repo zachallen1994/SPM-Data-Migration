@@ -1,6 +1,6 @@
 Step No.,Step,Responsible,Estimate (all 381 projects),Notes
 16,Data Migration - prerequisites (before the first data source),,,
-16.1,"Users' on-call Schedule cleared (or set to a work schedule) on users who are Adaptive resources",BSMH (Implementation),TBD,"Without it, resource assignments are refused (Validate Resource availability). Can be done after go-live day; Resources then run later."
+16.1,"Admin: background script rm_schedule_all_resources.js (DRY_RUN first) - every resource with a personal schedule gets a Resource Management schedule record (user_has_schedule, context resource_management); user records unchanged",Admin (BSMH) / GF,~5 min,"Before 18.5. Without it, people with personal (on-call) schedules load with 0 hours. Proven in TEST. Past employment end dates still give 0 hours (16.7)."
 16.2,"System properties set: x_mig.adaptive.url / key (PROD key), pilot = all, states = Active;On Hold, project_types = Project;Construction;Operational Projects, batch = 1/7, scope = latest",GF,5 min,Property names exactly as listed (states with an s).
 16.3,"x_mig.migration_running = true; notifications suppressed (row 13); 'Restrict time card to unassigned user' inactive (row 12)",BSMH/GF,5 min,
 16.4,"Old maps inactive: Adaptive Capex Budget, Adaptive Opex Budget, Adaptive Capex Actuals, Adaptive Opex Actuals",GF,5 min,Prevents duplicate budget lines.
