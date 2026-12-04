@@ -26,6 +26,7 @@
         return;
     }
     target.top_task = project.getUniqueValue();
+    if (target.isValidField('sub_tree_root')) target.sub_tree_root = project.getUniqueValue();   // time sheet portal shows the project from it (no sub-projects in use)
     var parent = new GlideRecord('pm_project_task');
     if (parent.get('correlation_id', source.u_parent_correlation_id + '') && parent.getUniqueValue() != target.getUniqueValue())
         target.parent = parent.getUniqueValue();                 // under another task
