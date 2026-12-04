@@ -1,31 +1,37 @@
-Step No.,Step,Responsible,Estimate (all 381 projects),Notes
-16,Data Migration - prerequisites (before the first data source),,,
-16.1,"Admin: background script rm_schedule_all_resources.js (DRY_RUN first) - every resource with a personal schedule gets a Resource Management schedule record (user_has_schedule, context resource_management); user records unchanged",Admin (BSMH) / GF,~5 min,"Before 18.5. Without it, people with personal (on-call) schedules load with 0 hours. Proven in TEST. Past employment end dates still give 0 hours (16.7)."
-16.2,"System properties set: x_mig.adaptive.url / key (PROD key), pilot = all, states = Active;On Hold, project_types = Project;Construction;Operational Projects, batch = 1/7, scope = latest",GF,5 min,Property names exactly as listed (states with an s).
-16.3,"x_mig.migration_running = true; notifications suppressed (row 13); 'Restrict time card to unassigned user' inactive (row 12)",BSMH/GF,5 min,
+Step No.,Step,Responsible,Estimate,Notes
+15,UPDATE SETS - before the window (in order),,,
+15.1,"In DEV: put every migration change made since 11-23 (GF_ZA_Asana_Fixes 2) into ONE new update set 'GF_ZA_GoLive_Final' and mark it Complete",GF,30 min,"Must include: Budget Lines start/end fiscal period field maps + onComplete; Construction Program (projects + programs data sources, demand split, portfolio onBefore); Resources transform start/end date field maps (end = FIELD 'end'); time card preference field map; Asana assigned_to / PM field maps. Anything edited directly in TEST must also be made in DEV first."
+15.2,"In DEV: create ONE batch base 'GF - SPM Data Migration - GO LIVE' and set it as Parent on the 14 top-level sets below + GF_ZA_GoLive_Final",GF,15 min,"Keeps the existing children (BATCH 16 stories, UAT_Fixes_V1 3 sets). One batch = one preview, one commit, ServiceNow applies them oldest first."
+15.3,"Top-level sets in the batch (TEST names, oldest first): GF - SPM Data Migration - BATCH (16 child stories); GF - ZA - Adaptive Project Source - V2; GF_ZA_Adaptive Project Source_Operation...; GF_ZA_Adaptive Project Transform Demand_V2; GF_ZA_Adaptive Risk_V2; GF_ZA_UAT_Fixes_V1 (3 child sets); GF_ZA_Adaptive Time Entry After Script; GF_ZA_UAT_V2; GF_ZA_UAT_V3; GF_ZA_DFCT0010737_Defect_Fixes; GF_ZA_Cost_Types; GF_ZA_Project_Type_Construction; GF_ZA_Asana_Fixes; GF_ZA_Asana_Fixes 2; GF_ZA_GoLive_Final",GF,-,"33 sets today + the new one. All must be Complete."
+15.4,"In PROD: Retrieve the batch, Preview Update Set Batch, resolve every error/collision (accept remote unless told otherwise), Commit Update Set Batch",GF / BSMH platform,30-60 min,"Do this before the window. Do not commit sets one by one."
+15.5,"In PROD: spot-check 3 records match the repo: Asana data source version line (2026-11-24i or later); Resources end_date field map has var FIELD = 'end'; Budget Lines start_fiscal_period field map contains '-15'",GF,10 min,"These are the items that differed between DEV and TEST before."
+16,PREREQUISITES - before the first data source,,,
+16.1,"Reference data exists in PROD: portfolios Construction, IT, HR; rate model Construction (+ the others); cost types incl. Other Opex / Other Capex; fiscal years; Groups choice 'Business Partners'",BSMH (Implementation),-,Data - not in update sets.
+16.2,"Each resource has exactly ONE resource group on their employee profile",BSMH (Implementation),-,Assignments take the group from it.
+16.3,"System properties (not in update sets - set by hand): x_mig.adaptive.url, x_mig.adaptive.key (PROD key), x_mig.adaptive.pilot = all, x_mig.adaptive.states = Active;On Hold, x_mig.adaptive.project_types = Project;Construction;Operational Projects, x_mig.adaptive.batch = 1/7, x_mig.adaptive.scope = latest; x_mig.asana.token, x_mig.asana.project_gid = 1208928603143252, x_mig.asana.include, x_mig.asana.exclude, x_mig.asana.plan_links (copy from DEV)",GF,10 min,"pilot = all (not latest). Separators are semicolons."
 16.4,"Old maps inactive: Adaptive Capex Budget, Adaptive Opex Budget, Adaptive Capex Actuals, Adaptive Opex Actuals",GF,5 min,Prevents duplicate budget lines.
-16.6,"Each resource has exactly ONE resource group on their employee profile (TEST, PROD)",BSMH (Implementation),TBD,"Resource assignments take the group from it; done before the resource load."
-16.7,"Active resources have no past Employment end date on their employee profile (TEST, PROD)",BSMH (Implementation / HR data),TBD,"Otherwise ""…is not available"" and the assignment loads with 0 hours."
-16.5,"Portfolio 'Construction' exists; rate models, cost types (incl. Other Opex / Other Capex), fiscal years, Groups choice 'Business Partners'",BSMH (Implementation),TBD,Reference data - not in the update sets.
-17,Data Migration - once,,,
-17.1,1. Adaptive Programs - API -> Import Adaptive Programs,GF,1 min,
-18,"Data Migration - repeat per batch (x_mig.adaptive.batch = 1/7 ... 7/7; ~55 projects each)",,,"Change the batch property only when every step of the current batch is Complete."
-18.1,2. Adaptive Projects - API -> Import Adaptive Projects AND Import Adaptive Demands,GF,3 min per batch (~20 min),Log line: 'Batch n of 7'.
-18.2,3. Adaptive Project Tasks - API -> Import Adaptive Project Tasks,GF,~3 h 45 min per batch (~30 h; batch 7 ~8 h),Critical path. Start right after 18.1.
-18.3,"4. Adaptive Status History - API -> Import Adaptive Status History (alongside 18.2)",GF,~11 min per batch (~1.5 h),Runs in parallel with Tasks.
-18.4,"5. Adaptive Budget Lines - API -> Import Adaptive Budget Lines (Order 100), then Import Adaptive Actuals (Order 200) (alongside 18.2)",GF,~7 min per batch (~1 h),Runs in parallel with Tasks.
-18.5,"6. Adaptive Resources - API -> Import Adaptive Resources (after 18.2 is Complete)",GF,~40 min per batch (~5 h),Longer once schedules are fixed (more inserts).
-18.6,"7. Adaptive Time Entries - API -> Import Adaptive Time Cards (after 18.2 is Complete, alongside 18.5)",GF,~11 min per batch (~1.5 h),Cards load as Pending.
-18.7,Validate the batch: background scripts batch_validation.js and import_errors_summary.js,GF,10 min per batch (~1 h),Only expected skips: no ServiceNow user; Not Assigned; schedule-blocked resources.
-19,Data Migration - once after batch 7/7,,,
-19.1,"Set x_mig.adaptive.batch = blank, x_mig.adaptive.scope = all",GF,2 min,
-19.2,8. Adaptive Risks / Issues / Lessons Learned - API -> each own map,GF,~10 min,Not batched.
-19.3,9. Adaptive Projects - API -> Projects + Demands maps (catch-up),GF,~20 min,Picks up projects added in Adaptive during the batches; updates only.
-19.4,10. Asana Projects - API -> Asana Projects map,GF,5 min,Can run any time after step 1.
-19.5,11. Asana Project Tasks - API -> Asana Project Tasks map,GF,~3 h (not re-measured),
-19.6,12. Time cards to Approved / Processed,GF,TBD - being timed in DEV,"Business rules on = ~6 s per card (~70,000 cards = days). Method to be decided: pre-load before the window, or load as Processed with one roll-up."
-19.65,"12b. Resource assignment groups: background script resource_assignment_group_fill.js (DRY_RUN first; fills only empty groups from the employee profile)",GF,~minutes,"Safety net after the resource load; counts show any person still without a group."
-19.7,13. Resource assignments to Allocated (background script),GF,TBD - being timed in DEV,After 16.1.
-19.8,14. Attachments (run as background script in chunks - fix scripts not available in PROD),GF,TBD - file count being measured,
-19.9,"x_mig.migration_running = false; notifications and rules back on",BSMH/GF,10 min,
-,TOTAL (steps 17-19.5),,~40 h elapsed,"Tasks are ~80% of the time. Excludes 19.6-19.8 (being timed)."
+16.5,"x_mig.migration_running = true; notifications suppressed; business rule 'Restrict time card to unassigned user' inactive",BSMH / GF,5 min,
+16.6,"Background script rm_schedule_all_resources.js: DRY_RUN = true, then false (run until left: 0)",Admin,5 min,"Gives every resource with a personal schedule the Resource Management Schedule for RM only (user records unchanged). Without it those people load with 0 hours. Must run BEFORE 18.5."
+17,LOAD - once,,,
+17.1,Adaptive Programs - API -> Import Adaptive Programs,GF,1 min,
+18,"LOAD - repeat per batch: x_mig.adaptive.batch = 1/7 ... 7/7",,,"Change the batch property only when every step of the batch is Complete."
+18.1,Adaptive Projects - API -> Import Adaptive Projects AND Import Adaptive Demands,GF,~3 min,"Log: 'Batch n of 7'. Batch 1 also loads Construction Program as a project (IT portfolio)."
+18.2,Adaptive Project Tasks - API -> Import Adaptive Project Tasks,GF,~3 h 45 min (batch 7 ~8 h),Critical path. Start right after 18.1.
+18.3,Adaptive Status History - API -> Import Adaptive Status History,GF,~11 min,Run alongside 18.2.
+18.4,"Adaptive Budget Lines - API -> Import Adaptive Budget Lines (Order 100), then Import Adaptive Actuals (Order 200)",GF,~7 min,Run alongside 18.2.
+18.5,Adaptive Resources - API -> Import Adaptive Resources,GF,~40 min,After 18.2 is Complete. Needs 16.6 done.
+18.6,Adaptive Time Entries - API -> Import Adaptive Time Cards,GF,~11 min,After 18.2 is Complete; alongside 18.5. Cards load as Pending.
+18.7,"Check each import set: Errors = 0; Ignored only 'Not Assigned' / 'no ServiceNow user'",GF,10 min,Stop and investigate before the next batch if not.
+19,LOAD - once after batch 7/7,,,
+19.1,"Properties: x_mig.adaptive.batch = blank, x_mig.adaptive.scope = all",GF,2 min,
+19.2,Adaptive Risks / Issues / Lessons Learned - API -> each own map,GF,~10 min,
+19.3,Adaptive Projects - API -> Projects + Demands maps (catch-up),GF,~20 min,Picks up projects added in Adaptive during the window.
+19.4,Asana Projects - API -> Asana Projects map,GF,5 min,
+19.5,Asana Project Tasks - API -> Asana Project Tasks map,GF,~3 h,After 19.4.
+20,FIX SCRIPTS - after all loads (background scripts),,,
+20.1,"resource_assignments_allocate.js (STEPS = ['Approved']; DRY_RUN first)",Admin,~0.15 s per assignment,Pending -> Approved. Implementation to confirm Approved is wanted.
+20.2,Time cards to Approved / Processed,Admin,TBD,Method per decision (pre-load or load as Processed).
+20.3,"attachments_fix_script.js: SOURCE = 'both', ONLY = [], DRY_RUN = false; run in chunks",Admin,TBD (file count),"Check System Logs, Source x_mig.attachments: copied + skipped = found, failed = 0."
+21,CLOSE,,,
+21.1,"x_mig.migration_running = false; notifications and 'Restrict time card to unassigned user' back on",BSMH / GF,10 min,
+,TOTAL load (17-19),,~40 h elapsed,"Tasks ~80% of it. Excludes 15 (before the window) and 20 (being timed)."
