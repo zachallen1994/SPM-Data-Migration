@@ -16,7 +16,9 @@ var DRY_RUN = true;          // ✏️ false = create
 var UNDO = false;            // ✏️ true = delete what this script created
 var ALL_RESOURCES = false;   // ✏️ true = also people with no personal schedule
 var MAX = 2000;
-var WHO = 'profiles';        // ✏️ 'profiles' = users with an employee profile; 'users' = every ACTIVE user with a personal schedule
+var WHO = 'role';            // ✏️ 'role' = active users with the role below (recommended); 'profiles' = users with an employee profile;
+                             //    'users' = every ACTIVE user with a personal schedule
+var ROLE = 'pps_resource';   // ✏️ resource role used with WHO = 'role'
                              //    (use 'users' when Global cannot read sn_employee_profile - Restricted Caller Access denied)
 var CONTEXT = 'resource_management';
 var NAME = gs.getProperty('com.snc.resource_management.default_schedule', '') || 'Resource Management Schedule';
@@ -36,7 +38,9 @@ else if (UNDO) {
     var today = new GlideDate().getValue();
     var c = { resources: 0, alreadySet: 0, noPersonalSchedule: 0, wouldCreate: 0, created: 0, left: 0, pastEndDate: 0 };
     var p;
-    if (WHO == 'users') { p = new GlideRecord('sys_user'); p.addQuery('active', true); p.addNotNullQuery('schedule'); }
+    if (WHO == 'role') { p = new GlideRecord('sys_user_has_role'); p.addQuery('role.name', ROLE); p.addQuery('user.active', true);
+        if (!ALL_RESOURCES) p.addNotNullQuery('user.schedule'); }
+    else if (WHO == 'users') { p = new GlideRecord('sys_user'); p.addQuery('active', true); p.addNotNullQuery('schedule'); }
     else { p = new GlideRecord('sn_employee_profile'); p.addQuery('user.active', true); p.addNotNullQuery('user'); }
     p.query();
     var seen = {};
@@ -44,16 +48,17 @@ else if (UNDO) {
         var uid = WHO == 'users' ? p.getUniqueValue() : p.getValue('user');
         if (seen[uid]) continue; seen[uid] = true;
         c.resources++;
-        var ee = WHO == 'users' ? '' : p.getValue('employment_end_date');
+        var ee = WHO != 'profiles' ? '' : p.getValue('employment_end_date');
         if (ee && ee.substring(0, 10) < today) c.pastEndDate++;
         if (has[uid]) { c.alreadySet++; continue; }
-        if (!ALL_RESOURCES && WHO != 'users' && p.user.schedule.nil()) { c.noPersonalSchedule++; continue; }
+        if (!ALL_RESOURCES && WHO == 'profiles' && p.user.schedule.nil()) { c.noPersonalSchedule++; continue; }
         if (c.created + c.wouldCreate >= MAX) { c.left++; continue; }
         if (DRY_RUN) { c.wouldCreate++; if (c.wouldCreate <= 20) gs.print('would add | ' + (WHO == 'users' ? p.getDisplayValue('name') : p.getDisplayValue('user')) + ' | personal schedule "' + (WHO == 'users' ? p.getDisplayValue('schedule') : p.user.schedule.getDisplayValue()) + '"'); continue; }
         var n = new GlideRecord('user_has_schedule'); n.initialize();
         n.setValue('user', uid); n.setValue('schedule', sch.getUniqueValue()); n.setValue('context', CONTEXT);
         if (n.insert()) c.created++;
     }
+    gs.print('WHO = ' + WHO + (WHO == 'role' ? ' (' + ROLE + ')' : '') + ' | resources = distinct active users found');
     gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(c) + (c.left ? ' -> run again' : ''));
     gs.print('pastEndDate = active resources whose employee profile ends before today: they will still load with 0 hours (BSMH decision).');
 }
