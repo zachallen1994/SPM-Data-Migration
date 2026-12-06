@@ -24,6 +24,7 @@
 | 4 | Adaptive Resources | ISET24031665 | | | | | running (load 14:38-14:41) | |
 | 5 | Adaptive Project Tasks | ISET24031680 | | | | | running (load 14:52-14:54) | ISET24031679 = accidental "Load 20 records" - do NOT transform |
 | 5 | Adaptive Status History | ISET24031695 | 1,344 | 1,344 | 0 | 0 | 12 min | |
+| 5 | Adaptive Budget Lines / Actuals | ISET24031692 | 302 (151 x 2 maps) | 151 / 0 | 0 / 151 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
 
 ## Open items
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
