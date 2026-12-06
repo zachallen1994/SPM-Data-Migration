@@ -10,11 +10,12 @@
 | 2 | Adaptive Budget Lines / Actuals | ISET24030742 | 288 (144 x 2 maps) | 144 / 0 | 0 / 144 | 0 | 4 / 5 min | Actuals all ignored = no actuals in those months (expected) |
 
 | 2 | Adaptive Time Entries | ISET24031238 | 6,429 | | | | load 21 s | Warnings: no SN user asaiyed@bsmhealth.org (send to BSMH); 1 "more than one target time_card" (no-user row, should be Ignored); 5 entries (5.2 h) on tasks not in SN -> project |
-| 2 | Adaptive Resources | | | | | | running | Effort type Hours confirmed on new records, efforts > 0 |
+| 2 | Adaptive Resources | ISET24031237 | 5,929 | | | | running (load 2 min, 08:07) | Effort type Hours confirmed, efforts > 0. Log: no SN user Not Assigned (expected), Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com); "more than one target" = no-user rows, skipped |
 | 3 | Adaptive Status History | ISET24031266 | 943 | 943 | 0 | 0 | 9 min | |
 | 3 | Adaptive Budget Lines / Actuals | ISET24031265 | 212 (106 x 2 maps) | 106 / 0 | 0 / 106 | 0 | 3 / 3 min | Actuals all ignored = no actuals (expected) |
 
 ## Open items
+- BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
 - Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
 - Portfolio plans created for 3 programs (Cybersecurity TPRM, LCP, Urgent Care) - source unknown, not deleted.
