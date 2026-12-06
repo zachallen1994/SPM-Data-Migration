@@ -9,6 +9,9 @@
 | 2 | Adaptive Status History | ISET24030741 | 1,128 | 1,128 | 0 | 0 | 11 min | |
 | 2 | Adaptive Budget Lines / Actuals | ISET24030742 | 288 (144 x 2 maps) | 144 / 0 | 0 / 144 | 0 | 4 / 5 min | Actuals all ignored = no actuals in those months (expected) |
 
+| 2 | Adaptive Time Entries | ISET24031238 | 6,429 | | | | load 21 s | Warnings: no SN user asaiyed@bsmhealth.org (send to BSMH); 1 "more than one target time_card" (no-user row, should be Ignored); 5 entries (5.2 h) on tasks not in SN -> project |
+| 2 | Adaptive Resources | | | | | | running | Effort type Hours confirmed on new records, efforts > 0 |
+| 3 | Adaptive Budget Lines / Actuals | ISET24031265 | 212 (106 x 2 maps) | 106 / 0 | 0 / 106 | 0 | 3 / 3 min | Actuals all ignored = no actuals (expected) |
 ## Open items
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
 - Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
