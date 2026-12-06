@@ -11,6 +11,7 @@
 
 | 2 | Adaptive Time Entries | ISET24031238 | 6,429 | | | | load 21 s | Warnings: no SN user asaiyed@bsmhealth.org (send to BSMH); 1 "more than one target time_card" (no-user row, should be Ignored); 5 entries (5.2 h) on tasks not in SN -> project |
 | 2 | Adaptive Resources | | | | | | running | Effort type Hours confirmed on new records, efforts > 0 |
+| 3 | Adaptive Status History | ISET24031266 | 943 | 943 | 0 | 0 | 9 min | |
 | 3 | Adaptive Budget Lines / Actuals | ISET24031265 | 212 (106 x 2 maps) | 106 / 0 | 0 / 106 | 0 | 3 / 3 min | Actuals all ignored = no actuals (expected) |
 
 ## Open items
