@@ -21,7 +21,7 @@
 | 4 | Adaptive Status History | ISET24031477 | 1,145 | 1,145 | 0 | 0 | 11 min | |
 | 4 | Adaptive Budget Lines / Actuals | ISET24031476 | 276 (138 x 2 maps) | 138 / 0 | 0 / 138 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
 | 4 | Adaptive Time Entries | ISET24031669 | 6,893 | 6,872 | 21 | 0 | 17 min | |
-| 4 | Adaptive Resources | ISET24031665 | | | | | running (load 14:38-14:41) | |
+| 4 | Adaptive Resources | ISET24031665 | 7,623 | 7,566 | 57 | 0 | 3 h 50 min (12-06 14:43 -> 18:33) | Import log 68 |
 | 5 | Adaptive Project Tasks | ISET24031680 | | | | | running (load 14:52-14:54) | ISET24031679 = accidental "Load 20 records" - do NOT transform |
 | 5 | Adaptive Status History | ISET24031695 | 1,344 | 1,344 | 0 | 0 | 12 min | |
 | 5 | Adaptive Budget Lines / Actuals | ISET24031692 | 302 (151 x 2 maps) | 151 / 0 | 0 / 151 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
