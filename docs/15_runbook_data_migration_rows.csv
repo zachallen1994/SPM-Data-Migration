@@ -27,6 +27,7 @@ Step No.,Step,Responsible,Estimate,Notes
 19.4,Asana Projects - API -> Asana Projects map,GF,5 min,
 19.5,Asana Project Tasks - API -> Asana Project Tasks map,GF,~3 h,After 19.4.
 20,FIX SCRIPTS - after all loads (background scripts),,,
+19.6,"Background script approved_dates_fix.js (DRY_RUN first): approved start / end = planned dates on migrated projects (or CLEAR = true for blank - BA decision)",Admin,~minutes,"Projects map has no approved-date maps; ServiceNow fills them at insert with wrong values."
 20.1,"Fix script 'Resource Assignments to Allocated' (repo resource_assignments_allocate.js; STEPS = ['Approved']; DRY_RUN first)",Admin,~0.15 s per assignment,Pending -> Approved. Implementation to confirm Approved is wanted.
 20.2,"Fix script 'Time Card Migration - Processed'",Admin,TBD,Method per BSMH decision.
 20.3,"Fix script 'Data Migration - Extract Attachments' (repo attachments_fix_script.js): SOURCE = 'both', ONLY = [], DRY_RUN = false",Admin,TBD (file count),"Full run, not the single test. Check System Logs, Source x_mig.attachments: copied + skipped = found, failed = 0."
