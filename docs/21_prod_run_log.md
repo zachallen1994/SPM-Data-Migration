@@ -15,6 +15,8 @@
 | 3 | Adaptive Status History | ISET24031266 | 943 | 943 | 0 | 0 | 9 min | |
 | 3 | Adaptive Budget Lines / Actuals | ISET24031265 | 212 (106 x 2 maps) | 106 / 0 | 0 / 106 | 0 | 3 / 3 min | Actuals all ignored = no actuals (expected) |
 
+| 3 | Adaptive Time Entries | ISET24031443 | 6,930 | 6,799 | 131 | 0 | 18 min | Import log 207 (no-user / project-level warnings) |
+
 ## Open items
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
