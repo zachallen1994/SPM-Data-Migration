@@ -20,6 +20,9 @@
 | 4 | Adaptive Project Tasks | ISET24031473 | 3,887 | 3,887 | 0 | 0 | 2 h 51 min (12-06 11:43 -> 14:35) | Import log 29 |
 | 4 | Adaptive Status History | ISET24031477 | 1,145 | 1,145 | 0 | 0 | 11 min | |
 | 4 | Adaptive Budget Lines / Actuals | ISET24031476 | 276 (138 x 2 maps) | 138 / 0 | 0 / 138 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
+| 4 | Adaptive Time Entries | ISET24031669 | 6,893 | 6,872 | 21 | 0 | 17 min | |
+| 4 | Adaptive Resources | ISET24031665 | | | | | running (load 14:38-14:41) | |
+| 5 | Adaptive Project Tasks | ISET24031680 | | | | | running (load 14:52-14:54) | ISET24031679 = accidental "Load 20 records" - do NOT transform |
 
 ## Open items
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
