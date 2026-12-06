@@ -17,10 +17,12 @@
 
 | 3 | Adaptive Time Entries | ISET24031443 | 6,930 | 6,799 | 131 | 0 | 18 min | Import log 207 (no-user / project-level warnings) |
 | 3 | Adaptive Resources | ISET (batch 3) | | | | | running | started after batch 2 resources |
+| 4 | Adaptive Project Tasks | ISET24031473 | 3,887 | 3,887 | 0 | 0 | 2 h 51 min (12-06 11:43 -> 14:35) | Import log 29 |
 | 4 | Adaptive Status History | ISET24031477 | 1,145 | 1,145 | 0 | 0 | 11 min | |
 | 4 | Adaptive Budget Lines / Actuals | ISET24031476 | 276 (138 x 2 maps) | 138 / 0 | 0 / 138 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
 
 ## Open items
+- Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
 - Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
