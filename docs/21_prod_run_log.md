@@ -16,7 +16,7 @@
 | 3 | Adaptive Budget Lines / Actuals | ISET24031265 | 212 (106 x 2 maps) | 106 / 0 | 0 / 106 | 0 | 3 / 3 min | Actuals all ignored = no actuals (expected) |
 
 | 3 | Adaptive Time Entries | ISET24031443 | 6,930 | 6,799 | 131 | 0 | 18 min | Import log 207 (no-user / project-level warnings) |
-| 3 | Adaptive Resources | ISET (batch 3) | | | | | running | started after batch 2 resources |
+| 3 | Adaptive Resources | ISET24031440 | 4,869 | 4,615 (+77 upd) | 177 | 0 | 3 h 8 min (12-06 11:33 -> 14:41) | Import log 157 |
 | 4 | Adaptive Project Tasks | ISET24031473 | 3,887 | 3,887 | 0 | 0 | 2 h 51 min (12-06 11:43 -> 14:35) | Import log 29 |
 | 4 | Adaptive Status History | ISET24031477 | 1,145 | 1,145 | 0 | 0 | 11 min | |
 | 4 | Adaptive Budget Lines / Actuals | ISET24031476 | 276 (138 x 2 maps) | 138 / 0 | 0 / 138 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
