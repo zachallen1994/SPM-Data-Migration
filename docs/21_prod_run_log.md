@@ -1,0 +1,15 @@
+# PROD migration run log
+
+| Batch | Step | Import set | Rows | Inserts | Ignored | Errors | Run time | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Adaptive Project Tasks | ISET24029853 | 6,241 | 4,807 | 1,434 | 0 | 3 h 18 min (12-05 19:12 -> 22:30) | Ignored = demand tasks ("Project not migrated"); PARENT_TABLES set to ['pm_project'] afterwards |
+| 1 | Adaptive Time Entries | ISET24030026 | 4,301 | | | ~170 then 0 | load 10 s | First transform: ~170 blocked by BR 'Restrict time card to unassigned user' (was still active); BR deactivated, import set reprocessed. Log: 4 entries (6 h) booked on tasks not in SN -> on project |
+| 1 | Adaptive Resources | ISET24030022 | 6,073 | 5,976 | 97 | 0 | 3 h 32 min (12-05 22:39 -> 12-06 02:12) | Loaded as Effort type FTE (PROD default). Later an Update All job switched FTE -> Hours and zeroed effort (~5,090 at 0). **TO DO: reprocess this import set after the Update All job finishes** (Hours field map now in place) |
+| 2 | Adaptive Status History | ISET24030741 | 1,128 | 1,128 | 0 | 0 | 11 min | |
+| 2 | Adaptive Budget Lines / Actuals | ISET24030742 | 288 (144 x 2 maps) | 144 / 0 | 0 / 144 | 0 | 4 / 5 min | Actuals all ignored = no actuals in those months (expected) |
+
+## Open items
+- Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
+- Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
+- Portfolio plans created for 3 programs (Cybersecurity TPRM, LCP, Urgent Care) - source unknown, not deleted.
+- Implementation: PROD default Effort type is FTE, should be Hours.
