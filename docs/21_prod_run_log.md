@@ -23,6 +23,7 @@
 | 4 | Adaptive Time Entries | ISET24031669 | 6,893 | 6,872 | 21 | 0 | 17 min | |
 | 4 | Adaptive Resources | ISET24031665 | | | | | running (load 14:38-14:41) | |
 | 5 | Adaptive Project Tasks | ISET24031680 | | | | | running (load 14:52-14:54) | ISET24031679 = accidental "Load 20 records" - do NOT transform |
+| 5 | Adaptive Status History | ISET24031695 | 1,344 | 1,344 | 0 | 0 | 12 min | |
 
 ## Open items
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
