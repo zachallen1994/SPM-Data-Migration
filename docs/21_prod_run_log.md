@@ -39,8 +39,10 @@
 | all | Adaptive Risks | ISET24032428 | 73 | 72 (+1 upd) | 0 | 0 | 10 s | scope = all |
 | all | Adaptive Issues | ISET24032433 | 21 | 21 | 0 | 2 (closed_at date format) | 4 s | Fixed: closed_at Date format -> yyyy-MM-dd; reprocess 7 updated, 14 ignored, 0 errors |
 | all | Adaptive Lessons Learned | ISET24032436 | 57 | 57 | 0 | 0 | 1 s | |
+| Asana | Asana Project Tasks | ISET24032022 | 7,484 | 7,484 | 0 | 0 | 6 h 43 min (12-06 20:10 -> 12-07 02:54) | Ran alongside Adaptive Tasks 6/7 + Resources; TEST had ~7,528 rows |
 
 ## Open items
+- Asana attachments: attachments_fix_script.js SOURCE = 'asana' (admin, DRY_RUN first).
 - Batch 6 tasks: 3 rows refused by BR "Validate Dates for Project Task" (rows 1979, 1981, 2515 of ISET24031977) - fix by hand after go-live.
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
