@@ -9,6 +9,10 @@ var MAX = 2000;              // ✏️ per run
 var SHARD = '';              // ✏️ '' = all
 var KEEP_ORPHANS = true;     // ✏️ true = keep a task-level row when that person has NO project-level row on the project (review the 'ONLY ON TASKS' lines; false = delete those too)
 var TABLE = 'sn_plng_att_core_resource_assignment';
+// RUN IN THE TABLE'S SCOPE: the table refuses deletes from Global ("cross-scope access policy").
+// Scripts - Background: set "in scope" = SPM Planning Attributes Core (sn_plng_att_core). Fix script: create it with the
+// application picker on that application. gs.print does not exist in a scoped script, so out() falls back to gs.info.
+function out(m) { try { gs.print(m); } catch (e) { gs.info(m); } }
 
 var a = new GlideRecord(TABLE);
 a.addQuery('task.sys_class_name', 'pm_project_task');
@@ -32,11 +36,11 @@ while (a.next() && n < MAX) {
     var proj = a.task.top_task + '';
     if (!hasProjectRow(a.getValue('user_resource'), proj)) {
         orphans++;
-        if (orphans <= 10) gs.print('ONLY ON TASKS (no project-level row): ' + a.getDisplayValue('user_resource') + ' | ' + a.task.top_task.getDisplayValue() + ' | ' + a.getDisplayValue('task'));
+        if (orphans <= 10) out('ONLY ON TASKS (no project-level row): ' + a.getDisplayValue('user_resource') + ' | ' + a.task.top_task.getDisplayValue() + ' | ' + a.getDisplayValue('task'));
         if (KEEP_ORPHANS) continue;
     }
     n++;
-    if (n <= 10) gs.print((DRY_RUN ? 'would delete ' : 'delete ') + a.getValue('number') + ' | ' + a.getDisplayValue('user_resource') + ' | ' + a.getDisplayValue('task'));
+    if (n <= 10) out((DRY_RUN ? 'would delete ' : 'delete ') + a.getValue('number') + ' | ' + a.getDisplayValue('user_resource') + ' | ' + a.getDisplayValue('task'));
     if (!DRY_RUN && !a.deleteRecord()) failed++;
 }
-gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify({ taskLevelFound: total, processed: n, onlyOnTasksKept: KEEP_ORPHANS ? orphans : 0, onlyOnTasksDeleted: KEEP_ORPHANS ? 0 : orphans, failed: failed, left: total - n - (KEEP_ORPHANS ? orphans : 0) }) + (total - n - (KEEP_ORPHANS ? orphans : 0) > 0 && !DRY_RUN ? ' -> run again' : ''));
+out((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify({ taskLevelFound: total, processed: n, onlyOnTasksKept: KEEP_ORPHANS ? orphans : 0, onlyOnTasksDeleted: KEEP_ORPHANS ? 0 : orphans, failed: failed, left: total - n - (KEEP_ORPHANS ? orphans : 0) }) + (total - n - (KEEP_ORPHANS ? orphans : 0) > 0 && !DRY_RUN ? ' -> run again' : ''));
