@@ -30,8 +30,10 @@
 | 6 | Adaptive Project Tasks | ISET24031977 | 4,652 | 4,649 | 0 | **3** | 3 h 15 min (12-06 19:28 -> 22:43) | Complete with errors - 3 rows to check (import log 817) |
 | 6 | Adaptive Status History | ISET24032015 | 1,124 | 1,124 | 0 | 0 | 9 min | |
 | 6 | Adaptive Budget Lines / Actuals | ISET24032008 | 330 (165 x 2 maps) | 165 / 0 | 0 / 165 | 0 | 5 / 5 min | Actuals all ignored (expected) |
+| 7 | Adaptive Projects + Demands | ISET24032205 | 50 | 36 projects / 14 demands | 14 / 36 (other map) | 0 | 31 s | Last batch |
 
 ## Open items
+- Batch 6 tasks: 3 rows refused by BR "Validate Dates for Project Task" (rows 1979, 1981, 2515 of ISET24031977) - fix by hand after go-live.
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
