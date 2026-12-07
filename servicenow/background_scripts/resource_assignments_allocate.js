@@ -4,9 +4,9 @@
 // Steps through STEPS in order (as a person would: confirm, then allocate). Prints the state choices first, and per
 // assignment the allocation rows before / after so you can see it worked. Test ONE project first.
 var DRY_RUN = true;                       // ✏️
-var PROJECTS = ['PRJ0012237'];            // ✏️ project numbers; [] = every migrated Adaptive project
-var STEPS = ['Confirmed', 'Allocated'];   // ✏️ state LABELS in order (check the choices printed below)
-var MAX = 200;                            // ✏️ assignments per run (run again until "left: 0")
+var PROJECTS = [];                        // ✏️ project numbers to test, e.g. ['PRJ0012237']; [] = every migrated Adaptive project
+var STEPS = ['Approved'];                 // ✏️ PROD: this table's status choices are Pending / Approved / Unapproved / Unassigned
+var MAX = 2000;                           // ✏️ per run (~0.15 s each = ~5 min); run again until "left: 0"
 var TABLE = 'sn_plng_att_core_resource_assignment';
 gs.print('resource_assignments_allocate VERSION 2 | ' + (DRY_RUN ? 'DRY RUN' : 'UPDATING'));
 
