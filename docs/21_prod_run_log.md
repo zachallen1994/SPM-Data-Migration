@@ -34,6 +34,7 @@
 | 6 | Adaptive Time Entries | ISET24032187 | 6,002 | 5,945 | 57 | 0 | 15 min | |
 | 6 | Adaptive Resources | ISET24032186 | 4,974 | 4,759 (+53 upd) | 162 | 0 | 2 h 42 min (12-06 22:56 -> 12-07 01:39) | Ran in parallel with Resources 5 |
 | 7 | Adaptive Projects + Demands | ISET24032205 | 50 | 36 projects / 14 demands | 14 / 36 (other map) | 0 | 31 s | Last batch |
+| 7 | Adaptive Project Tasks | ISET24032210 | 9,159 | 9,159 | 0 | 0 | 13 h 10 min (12-06 23:09 -> 12-07 12:19) | Largest batch; slowed from ~18 to ~8 rows/min on very large plans |
 | 7 | Adaptive Status History | ISET24032218 | 1,701 | 1,701 | 0 | 0 | 15 min | |
 | 7 | Adaptive Budget Lines / Actuals | ISET24032217 | 334 (167 x 2 maps) | 167 / 0 | 0 / 167 | 0 | 4 / 4 min | Actuals all ignored (expected) |
 | all | Adaptive Risks | ISET24032428 | 73 | 72 (+1 upd) | 0 | 0 | 10 s | scope = all |
