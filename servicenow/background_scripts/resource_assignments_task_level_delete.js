@@ -7,6 +7,7 @@
 var DRY_RUN = true;          // ✏️ false = delete
 var MAX = 2000;              // ✏️ per run
 var SHARD = '';              // ✏️ '' = all
+var KEEP_ORPHANS = true;     // ✏️ true = do NOT delete a task-level row when that person has NO project-level row on the project
 var TABLE = 'sn_plng_att_core_resource_assignment';
 
 var a = new GlideRecord(TABLE);
@@ -18,10 +19,24 @@ if (SHARD) {
     if (hi) a.addQuery('sys_id', '<', hi);
 }
 a.query();
-var total = a.getRowCount(), n = 0, failed = 0;
+var total = a.getRowCount(), n = 0, failed = 0, orphans = 0, cache = {};
+function hasProjectRow(user, project) {          // same person already on the PROJECT itself?
+    var k = user + project;
+    if (!cache.hasOwnProperty(k)) {
+        var p = new GlideRecord(TABLE); p.addQuery('task', project); p.addQuery('user_resource', user); p.setLimit(1); p.query();
+        cache[k] = p.hasNext();
+    }
+    return cache[k];
+}
 while (a.next() && n < MAX) {
+    var proj = a.task.top_task + '';
+    if (!hasProjectRow(a.getValue('user_resource'), proj)) {
+        orphans++;
+        if (orphans <= 10) gs.print('ONLY ON TASKS (no project-level row): ' + a.getDisplayValue('user_resource') + ' | ' + a.task.top_task.getDisplayValue() + ' | ' + a.getDisplayValue('task'));
+        if (KEEP_ORPHANS) continue;
+    }
     n++;
     if (n <= 10) gs.print((DRY_RUN ? 'would delete ' : 'delete ') + a.getValue('number') + ' | ' + a.getDisplayValue('user_resource') + ' | ' + a.getDisplayValue('task'));
     if (!DRY_RUN && !a.deleteRecord()) failed++;
 }
-gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify({ taskLevelFound: total, processed: n, failed: failed, left: total - n }) + (total - n > 0 && !DRY_RUN ? ' -> run again' : ''));
+gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify({ taskLevelFound: total, processed: n, onlyOnTasksKept: KEEP_ORPHANS ? orphans : 0, onlyOnTasksDeleted: KEEP_ORPHANS ? 0 : orphans, failed: failed, left: total - n - (KEEP_ORPHANS ? orphans : 0) }) + (total - n - (KEEP_ORPHANS ? orphans : 0) > 0 && !DRY_RUN ? ' -> run again' : ''));
