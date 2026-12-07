@@ -7,6 +7,7 @@ var DRY_RUN = true;                       // ✏️
 var PROJECTS = [];                        // ✏️ project numbers to test, e.g. ['PRJ0012237']; [] = every migrated Adaptive project
 var STEPS = ['Approved'];                 // ✏️ PROD: this table's status choices are Pending / Approved / Unapproved / Unassigned
 var MAX = 2000;                           // ✏️ per run (~0.15 s each = ~5 min); run again until "left: 0"
+var SHARD = '';                           // ✏️ run several copies at once: '0-3', '4-7', '8-b', 'c-f' (one per copy); '' = all
 var TABLE = 'sn_plng_att_core_resource_assignment';
 gs.print('resource_assignments_allocate VERSION 2 | ' + (DRY_RUN ? 'DRY RUN' : 'UPDATING'));
 
@@ -36,6 +37,11 @@ else {
     var p = new GlideRecord('pm_project');
     p.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:');
     if (PROJECTS.length) p.addQuery('number', 'IN', PROJECTS.join(','));
+    if (SHARD) {                                  // projects split by the first character of their sys_id
+        var lo = SHARD.charAt(0), hi = { '3': '4', '7': '8', 'b': 'c', 'f': '' }[SHARD.charAt(2)];
+        p.addQuery('sys_id', '>=', lo);
+        if (hi) p.addQuery('sys_id', '<', hi);
+    }
     p.query();
     var done = 0, left = 0;
     while (p.next()) {
