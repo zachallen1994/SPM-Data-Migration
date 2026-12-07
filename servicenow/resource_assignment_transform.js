@@ -6,6 +6,7 @@
 //   Field map: Use source script, Target field = end_date,   Date format yyyy-MM-dd HH:mm:ss -> PART C/D (FIELD = 'end')
 //   Field map: Use source script, Target field = operational_work_type (MANDATORY) -> PART F
 //   Field map: Use source script, Target field = effort (hours)                    -> PART G
+//   Transform Scripts: onBefore, Order 50 (project level only)            -> PART J
 //   Transform Scripts: onBefore                                           -> PART E
 // Coalescing on task + resource means one assignment per person per project/task; re-runs update it.
 // Target fields (confirmed in the dictionary): task, user_resource, start_date, end_date, operational_work_type
@@ -131,3 +132,11 @@ answer = (function transformEntry(source) {
     if (isNaN(h) || h <= 0) return '';
     return String(Math.round(h * 100) / 100);
 })(source);
+
+// ---------- PART J: onBefore, Order 50 - PROJECT LEVEL ONLY (business decision 12-07) ----------
+// Keep one assignment per person per project (Adaptive "Total Project Assignment"); task-level Adaptive links are
+// skipped. Needed so a reprocess of an older import set (e.g. batch 1) or a catch-up load does not recreate the
+// task-level assignments that resource_assignments_task_level_delete.js removes.
+(function runTransformScript(source, map, log, target) {
+    if ((source.getValue('u_project_correlation_id') || '').indexOf('ADAPTIVE:/Task/') == 0) ignore = true;
+})(source, map, log, target);

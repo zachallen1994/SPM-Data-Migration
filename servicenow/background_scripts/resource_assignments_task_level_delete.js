@@ -7,7 +7,7 @@
 var DRY_RUN = true;          // ✏️ false = delete
 var MAX = 2000;              // ✏️ per run
 var SHARD = '';              // ✏️ '' = all
-var KEEP_ORPHANS = true;     // ✏️ true = do NOT delete a task-level row when that person has NO project-level row on the project
+var KEEP_ORPHANS = true;     // ✏️ true = keep a task-level row when that person has NO project-level row on the project (review the 'ONLY ON TASKS' lines; false = delete those too)
 var TABLE = 'sn_plng_att_core_resource_assignment';
 
 var a = new GlideRecord(TABLE);
