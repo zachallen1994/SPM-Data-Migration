@@ -26,6 +26,8 @@
 | 5 | Adaptive Status History | ISET24031695 | 1,344 | 1,344 | 0 | 0 | 12 min | |
 | 5 | Adaptive Budget Lines / Actuals | ISET24031692 | 302 (151 x 2 maps) | 151 / 0 | 0 / 151 | 0 | 4 / 4 min | Actuals all ignored = no actuals (expected) |
 | 5 | Adaptive Time Entries | ISET24031951 | 18,427 | 17,238 | 1,189 | 0 | 43 min (12-06 19:05 -> 19:49) | Much larger than other batches; import log 536 - check ignore reasons |
+| Asana | Asana Projects | ISET24032007 | 119 | 119 | 0 | 0 | 1 min | TEST had 118 - scope matches |
+| 6 | Adaptive Budget Lines / Actuals | ISET24032008 | 330 (165 x 2 maps) | 165 / 0 | 0 / 165 | 0 | 5 / 5 min | Actuals all ignored (expected) |
 
 ## Open items
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
