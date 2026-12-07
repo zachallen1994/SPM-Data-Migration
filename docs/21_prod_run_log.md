@@ -36,8 +36,12 @@
 | 7 | Adaptive Projects + Demands | ISET24032205 | 50 | 36 projects / 14 demands | 14 / 36 (other map) | 0 | 31 s | Last batch |
 | 7 | Adaptive Status History | ISET24032218 | 1,701 | 1,701 | 0 | 0 | 15 min | |
 | 7 | Adaptive Budget Lines / Actuals | ISET24032217 | 334 (167 x 2 maps) | 167 / 0 | 0 / 167 | 0 | 4 / 4 min | Actuals all ignored (expected) |
+| all | Adaptive Risks | ISET24032428 | 73 | 72 (+1 upd) | 0 | 0 | 10 s | scope = all |
+| all | Adaptive Issues | ISET24032433 | 21 | 21 | 0 | 2 (closed_at date format) | 4 s | closed_at field map Date format MM-dd-yyyy -> yyyy-MM-dd, then reprocess |
+| all | Adaptive Lessons Learned | ISET24032436 | 57 | 57 | 0 | 0 | 1 s | |
 
 ## Open items
+- Issues: 2 closed dates missing - fix closed_at Date format, reprocess ISET24032433.
 - Batch 6 tasks: 3 rows refused by BR "Validate Dates for Project Task" (rows 1979, 1981, 2515 of ISET24031977) - fix by hand after go-live.
 - Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
