@@ -30,6 +30,8 @@
 | 6 | Adaptive Project Tasks | ISET24031977 | 4,652 | 4,649 | 0 | **3** | 3 h 15 min (12-06 19:28 -> 22:43) | Complete with errors - 3 rows to check (import log 817) |
 | 6 | Adaptive Status History | ISET24032015 | 1,124 | 1,124 | 0 | 0 | 9 min | |
 | 6 | Adaptive Budget Lines / Actuals | ISET24032008 | 330 (165 x 2 maps) | 165 / 0 | 0 / 165 | 0 | 5 / 5 min | Actuals all ignored (expected) |
+| 6 | Adaptive Time Entries | ISET24032187 | 6,002 | 5,945 | 57 | 0 | 15 min | |
+| 6 | Adaptive Resources | ISET24032186 | | | | | transform started ~23:00 | |
 | 7 | Adaptive Projects + Demands | ISET24032205 | 50 | 36 projects / 14 demands | 14 / 36 (other map) | 0 | 31 s | Last batch |
 
 ## Open items
