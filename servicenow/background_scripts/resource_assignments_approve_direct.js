@@ -7,10 +7,12 @@ var CREATOR_ID = 'ALLE0539';        // ✏️ migration user (Created by)
 var MAX = 6000;                     // ✏️ per run
 var TABLE = 'sn_plng_att_core_resource_assignment';
 var FIELD = 'resource_status', TARGET = 'approved';
+var PROJECTS_ONLY = true;           // ✏️ true = only assignments on PROJECTS (pm_project); demands stay Pending
 
 var a = new GlideRecord(TABLE);
 a.addQuery('sys_created_by', CREATOR_ID);
 a.addQuery(FIELD, '!=', TARGET);
+if (PROJECTS_ONLY) a.addQuery('task.sys_class_name', 'pm_project');
 a.query();
 var total = a.getRowCount(), n = 0, ok = 0, failed = 0, byClass = {}, start = new Date().getTime();
 while (a.next() && n < MAX) {
