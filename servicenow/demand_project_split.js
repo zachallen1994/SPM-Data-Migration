@@ -16,9 +16,11 @@
                   'on hold estimate complete - with ocio', 'on hold estimate complete - pending sow'];
     var PROJECT = ['ready for pm assignment', 'pm assigned', 'analyst run'];
     var ALWAYS_PROJECT = ['construction', 'program'];
+    var FORCE_PROJECT = [];   // ✏️ exact Adaptive project NAMES (or ADAPTIVE: correlation ids) to load as a PROJECT whatever the phase
+    var forced = FORCE_PROJECT.indexOf((source.u_name + '').trim()) > -1 || FORCE_PROJECT.indexOf(source.u_correlation_id + '') > -1;
     var type = (source.getValue('u_project_type') || '').toLowerCase().trim();
     var phase = (source.u_portfolio_phase + '').toLowerCase().replace(/[–—-]/g, '-').replace(/\s+/g, ' ').trim();
-    if (PROJECT.indexOf(phase) > -1 || ALWAYS_PROJECT.indexOf(type) > -1) {  // load as project
+    if (forced || PROJECT.indexOf(phase) > -1 || ALWAYS_PROJECT.indexOf(type) > -1) {  // load as project
         var REMOVE_OTHER = true;                                              // ✏️ remove the demand from an earlier load
         var dm = new GlideRecord('dmn_demand');
         if (dm.get('correlation_id', source.u_correlation_id + '')) {
@@ -37,6 +39,8 @@
     var DEMAND = ['pending portfolio assignment', 'in portfolio discovery', 'on hold pending requestor', 'on hold pending requester',
                   'on hold estimate complete - with ocio', 'on hold estimate complete - pending sow'];
     var ALWAYS_PROJECT = ['construction', 'program'];                                    // same list as PART A
+    var FORCE_PROJECT = [];   // ✏️ SAME list as PART A
+    if (FORCE_PROJECT.indexOf((source.u_name + '').trim()) > -1 || FORCE_PROJECT.indexOf(source.u_correlation_id + '') > -1) { ignore = true; return; }
     if (ALWAYS_PROJECT.indexOf((source.getValue('u_project_type') || '').toLowerCase().trim()) > -1) { ignore = true; return; }
     var phase = (source.u_portfolio_phase + '').toLowerCase().replace(/[–—-]/g, '-').replace(/\s+/g, ' ').trim();
     if (DEMAND.indexOf(phase) > -1) {                                         // load as demand
