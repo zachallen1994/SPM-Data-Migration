@@ -46,6 +46,8 @@
 | Asana | Attachments (fix script) | - | found 1,870 | copied 1,702 | skipped 168 | 1 failed | 42 min | 39 linked files -> work notes; 499 sections (no files) |
 | Adaptive | Attachments (fix script) | - | found 10,762 | copied 10,365 | skipped 388 | 2 failed | 4 h 7 min | 7 linked files -> work notes; risk table skipped (no correlation_id field) |
 | all | Delete job: task-level resource assignments (business decision: project level only) | - | - | - | - | 0 | overnight | Actual = preview; 0 task-level left; cascade = allocations only |
+| all | Resources reload, project level (scope = all) | ISET24034731 | - | - | - | 0 | ~3-4 h | Fixed batch 1 effort (0 -> Adaptive Total Project Assignment) |
+| all | Resource assignments -> Approved (projects only; demands stay Pending) | - | - | ~5.6k approved | - | 0 | - | resource_assignments_approve_direct.js |
 
 ## Open items
 - Adaptive attachments: 2 files failed - System Logs source x_mig.attachments level Error; attach by hand.
