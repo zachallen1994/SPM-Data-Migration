@@ -45,13 +45,14 @@
 | Asana | Asana Project Tasks | ISET24032022 | 7,484 | 7,484 | 0 | 0 | 6 h 43 min (12-06 20:10 -> 12-07 02:54) | Ran alongside Adaptive Tasks 6/7 + Resources; TEST had ~7,528 rows |
 | Asana | Attachments (fix script) | - | found 1,870 | copied 1,702 | skipped 168 | 1 failed | 42 min | 39 linked files -> work notes; 499 sections (no files) |
 | Adaptive | Attachments (fix script) | - | found 10,762 | copied 10,365 | skipped 388 | 2 failed | 4 h 7 min | 7 linked files -> work notes; risk table skipped (no correlation_id field) |
+| all | Delete job: task-level resource assignments (business decision: project level only) | - | - | - | - | 0 | overnight | Actual = preview; 0 task-level left; cascade = allocations only |
 
 ## Open items
 - Adaptive attachments: 2 files failed - System Logs source x_mig.attachments level Error; attach by hand.
 - Adaptive RISK attachments not copied: risk table in PROD has no correlation_id field (same as TEST). Check whether Adaptive risks have files; if yes, copy by hand.
 - Asana attachments: 1 file failed - find it in System Logs (source x_mig.attachments, level Error) and attach by hand.
 - Batch 6 tasks: 3 rows refused by BR "Validate Dates for Project Task" (rows 1979, 1981, 2515 of ISET24031977) - fix by hand after go-live.
-- Batch 1 resources reprocess (ISET24030022) DEFERRED to the end window (after Resources 7).
+- Batch 1 resource hours: fixed by a project-level reload (scope = all) instead of reprocessing ISET24030022 (transform page lists only the 30 newest import sets).
 - BSMH: no active SN user for Madison Giroux (mvogelsong@mercy.com), Michael Davis (mdavis15@mercy.com), asaiyed@bsmhealth.org - create/reactivate or confirm skip; reprocess affected import sets if created.
 - Reprocess ISET24030022 (batch 1 resources) after the FTE -> Hours Update All job completes; then re-check effort = 0 count.
 - Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
