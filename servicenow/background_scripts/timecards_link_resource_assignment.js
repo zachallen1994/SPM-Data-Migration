@@ -1,0 +1,50 @@
+// Background / Fix Script (CHANGES DATA - DRY_RUN first): link migrated time cards to the person's PROJECT-LEVEL
+// resource assignment (so reports can read the resource group from it).
+// Why: the time card transform never set time_card.resource_assignment; ServiceNow filled it only when an assignment
+// existed on the SAME task at the time. Task-level assignments were then deleted (project level only), so most cards
+// have it empty (or pointing at a deleted assignment).
+// Match: card.user = assignment.user_resource AND assignment.task = the card's PROJECT (the card's task itself when
+// it is the project, else the task's top project). Business rules ON. Test on a few cards first (LIMIT).
+var DRY_RUN = true;            // ✏️ false = update
+var CREATOR_ID = 'ALLE0539';   // ✏️ migration user
+var LIMIT = 20;                // ✏️ test first; then e.g. 5000 per run, run again until "left: 0"
+var SHARD = '';                // ✏️ run several copies: '0-3', '4-7', '8-b', 'c-f'
+var RA = 'sn_plng_att_core_resource_assignment';
+
+var cache = {};
+function projectOf(taskId) {
+    if (cache.hasOwnProperty('p' + taskId)) return cache['p' + taskId];
+    var t = new GlideRecord('planned_task'), p = '';
+    if (t.get(taskId)) p = t.getValue('sys_class_name') == 'pm_project' ? taskId : (t.getValue('top_task') || '');
+    return (cache['p' + taskId] = p);
+}
+function assignmentOf(user, project) {
+    var k = user + project;
+    if (cache.hasOwnProperty(k)) return cache[k];
+    var a = new GlideRecord(RA); a.addQuery('task', project); a.addQuery('user_resource', user); a.setLimit(1); a.query();
+    return (cache[k] = a.next() ? a.getUniqueValue() : '');
+}
+function exists(id) { var a = new GlideRecord(RA); return id && a.get(id); }
+
+var tc = new GlideRecord('time_card');
+tc.addQuery('sys_created_by', CREATOR_ID);
+if (SHARD) {
+    var hex = '0123456789abcdef', hi = hex.indexOf(SHARD.charAt(2)) + 1;
+    tc.addQuery('sys_id', '>=', SHARD.charAt(0)); if (hi < 16) tc.addQuery('sys_id', '<', hex.charAt(hi));
+}
+tc.query();
+var c = { checked: 0, alreadyOk: 0, linked: 0, wouldLink: 0, noAssignment: 0, failed: 0, left: 0 }, misses = {};
+while (tc.next()) {
+    var cur = tc.getValue('resource_assignment');
+    if (cur && exists(cur)) { c.alreadyOk++; continue; }
+    if (c.linked + c.wouldLink + c.noAssignment >= LIMIT) { c.left++; continue; }
+    c.checked++;
+    var proj = projectOf(tc.getValue('task')), ra = proj ? assignmentOf(tc.getValue('user'), proj) : '';
+    if (!ra) { c.noAssignment++; var who = tc.getDisplayValue('user'); misses[who] = (misses[who] || 0) + 1; continue; }
+    if (DRY_RUN) { c.wouldLink++; continue; }
+    tc.setValue('resource_assignment', ra);
+    if (tc.update()) c.linked++; else c.failed++;
+}
+gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(c));
+var top = Object.keys(misses).sort(function (a, b) { return misses[b] - misses[a]; }).slice(0, 15);
+if (top.length) gs.print('No project-level assignment for (person: cards): ' + top.map(function (k) { return k + ': ' + misses[k]; }).join(', '));
