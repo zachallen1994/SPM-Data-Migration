@@ -10,7 +10,7 @@
 
     // ======================= CONFIG ✏️ =======================
     var BUDGET_FIELD = 'C_BudgetCostTest';   // monthly budget field (confirm with the Adaptive admin)
-    var ACTUAL_FIELD = 'ActualCost';         // monthly actual
+    var ACTUAL_FIELD = 'ActualRevenue';      // monthly actual: on this tenant Adaptive's "Actual" (invoices) is ActualRevenue; ActualCost holds 0 (actuals_discovery.js, Sawmill MOB 12-10)
     var ONLY = [];                 // ✏️ test / batch: project or demand numbers or names, e.g. ['PRJ0011395']; [] = all
 
     // Run settings without editing this script (DEV / TEST / PROD): system property x_mig.adaptive.scope
