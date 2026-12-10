@@ -23,7 +23,9 @@ answer = (function transformEntry(source) {
 // ---------- PART B: field map -> short_description, e.g. "Adaptive invoice 97132 (PO 35000003592)" ----------
 answer = (function transformEntry(source) {
     var po = (source.u_po_number + '').trim();
-    return 'Adaptive invoice ' + (source.u_invoice_number + '').trim() + (po && po != 'undefined' ? ' (PO ' + po + ')' : '');
+    var v = (source.u_vendor + '').trim(), ds = (source.u_description + '').trim();
+    return 'Adaptive invoice ' + (source.u_invoice_number + '').trim() + (po && po != 'undefined' ? ' (PO ' + po + ')' : '') +
+        (v && v != 'undefined' ? ' - ' + v : '') + (ds && ds != 'undefined' ? ': ' + ds : '');
 })(source);
 
 // ---------- PART C: field map -> cost_plan (the project's cost plan for that month, same funding type) ----------

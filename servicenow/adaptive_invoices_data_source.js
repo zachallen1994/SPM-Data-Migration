@@ -5,22 +5,23 @@
 // One row per Adaptive INVOICE requisition (requisition type = Invoice) of a migrated project. POs are commitments,
 // not actuals - not loaded. Transform: invoice_expense_line_transform.js (-> fm_expense_line, Processed).
 // Totals per month equal Adaptive's budget-line ActualRevenue (checked on Sawmill MOB: Jul 402,432.43, Aug 35,046.50).
-// BEFORE USE: run background_scripts/requisition_discovery.js and fill the ✏️ field names below from its output.
+// Field names confirmed on DEV with background_scripts/requisition_discovery.js (12-10).
 // Option A (monthly lines from the budget data source) and option B must NOT both be loaded - B replaces A's lines
 // (invoice_expense_line_transform.js PART F removes the monthly "Adaptive actual:" lines of each project it loads).
 (function loadData(import_set_table, data_source, import_log, last_success_import_time) {
 
     // ======================= CONFIG ✏️ (from requisition_discovery.js) =======================
-    var ENTITY = 'C_Requisition';            // ✏️ requisition entity name
-    var PROJECT_FIELD = 'C_RelatedProject';  // ✏️ field pointing at the project ("Related Project")
-    var TYPE_FIELD = 'C_RequisitionType';    // ✏️ "Requisition Type" (PO / Invoice)
+    var ENTITY = 'C_Requisitions';           // confirmed (requisition_discovery.js, Sawmill: 18 records)
+    var PROJECT_FIELD = 'C_RelatedProject';  // confirmed: Related Project -> Project
+    var TYPE_FIELD = 'C_RequisitionType';    // confirmed: /C_C_RequisitionsRequisitionType/PO | /Invoice
     var TYPE_INVOICE = 'Invoice';            // ✏️ value meaning invoice
-    var NUMBER_FIELD = 'Name';               // ✏️ "Name" = invoice number (e.g. 97132)
-    var DATE_FIELD = 'C_InvoiceDate';        // ✏️ "Invoice Date"
-    var AMOUNT_FIELDS = ['C_InvoiceTotal'];  // ✏️ amount; if no total field: ['C_InvoiceCapexAmount', 'C_InvoiceOpexAmount'] (summed)
-    var FUNDING_FIELD = 'C_FundingType';     // ✏️ "Funding Type" (Capex / Opex); '' = none
-    var PO_FIELD = '';                       // ✏️ field linking the invoice to its PO, if any; '' = none
-    var VENDOR_FIELD = '';                   // ✏️ vendor / supplier, if any; '' = none
+    var NUMBER_FIELD = 'Name';               // confirmed: invoice number (e.g. 9494583)
+    var DATE_FIELD = 'C_InvoiceDate';        // confirmed
+    var AMOUNT_FIELDS = ['C_InvoiceTotalAmount'];   // confirmed: Invoice Total Amount (= Capex + Opex)
+    var FUNDING_FIELD = 'C_LaborFundingType'; // confirmed: Funding Type -> /C_C_RequisitionsLaborFundingType/Capex
+    var PO_FIELD = 'C_RelatedPO1';           // confirmed: Related PO number (String, e.g. 35000003583)
+    var VENDOR_FIELD = 'C_Vendor';           // confirmed: Vendor (String)
+    var DESC_FIELD = 'Description';          // e.g. 'Zones Quote'
     var ONLY = [];                           // test: project numbers or names; [] = use the scope property
     // ==========================================================================================
 
@@ -62,8 +63,9 @@
     }
     function val(x) { return x && typeof x == 'object' ? (x.value !== undefined ? x.value : (x.Name || x.id || '')) : (x === null || x === undefined ? '' : x); }
     function money(x) { return parseFloat(val(x)) || 0; }
+    function last(x) { return String(val(x)).split('/').pop(); }   // reference ids like /C_C_RequisitionsRequisitionType/Invoice
     var select = [PROJECT_FIELD, TYPE_FIELD, NUMBER_FIELD, DATE_FIELD].concat(AMOUNT_FIELDS)
-        .concat([FUNDING_FIELD, PO_FIELD, PO_FIELD ? PO_FIELD + '.Name' : '', VENDOR_FIELD]).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
+        .concat([FUNDING_FIELD, PO_FIELD, VENDOR_FIELD, DESC_FIELD]).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
 
     var rows = 0, skippedType = 0, zero = 0;
     for (var i = 0; i < projects.length; i += 20) {
@@ -72,7 +74,7 @@
         do {
             page = post({ q: 'SELECT ' + select.join(', ') + ' FROM ' + ENTITY + ' WHERE ' + where, paging: { from: from, limit: 1000 } });
             (page.entities || []).forEach(function (e) {
-                if (String(val(e[TYPE_FIELD])).toLowerCase() != TYPE_INVOICE.toLowerCase()) { skippedType++; return; }
+                if (last(e[TYPE_FIELD]).toLowerCase() != TYPE_INVOICE.toLowerCase()) { skippedType++; return; }
                 var amount = AMOUNT_FIELDS.reduce(function (s, f) { return s + money(e[f]); }, 0);
                 if (!amount) { zero++; return; }
                 var proj = e[PROJECT_FIELD] && e[PROJECT_FIELD].id ? e[PROJECT_FIELD].id : val(e[PROJECT_FIELD]);
@@ -82,10 +84,10 @@
                 row[col['invoice number']] = String(val(e[NUMBER_FIELD]));
                 row[col['invoice date']] = String(val(e[DATE_FIELD])).substring(0, 10);
                 row[col['amount']] = String(Math.round(amount * 100) / 100);
-                row[col['funding type']] = FUNDING_FIELD ? String(val(e[FUNDING_FIELD])) : '';
+                row[col['funding type']] = FUNDING_FIELD ? last(e[FUNDING_FIELD]) : '';
                 row[col['po number']] = PO_FIELD ? String(val(e[PO_FIELD])) : '';
                 row[col['vendor']] = VENDOR_FIELD ? String(val(e[VENDOR_FIELD])) : '';
-                row[col['description']] = 'Adaptive invoice ' + val(e[NUMBER_FIELD]);
+                row[col['description']] = String(val(e[DESC_FIELD]) || '').substring(0, 1000);
                 import_set_table.insert(row);
                 rows++;
             });
