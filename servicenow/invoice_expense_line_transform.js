@@ -74,7 +74,8 @@ answer = (function transformEntry(source) {
     var set = (typeof import_set != 'undefined' && import_set) ? import_set.getUniqueValue() : '';
     if (!set) { log.warn('onStart: import set not found - monthly lines NOT removed'); return; }
     var projects = {};
-    var r = new GlideRecord('u_import_adaptive_invoices'); r.addQuery('sys_import_set', set); r.query();
+    var table = map.getValue('source_table');   // the staging table of this map, whatever its exact name
+    var r = new GlideRecord(table); r.addQuery('sys_import_set', set); r.query();
     while (r.next()) projects[r.getValue('u_project_correlation_id')] = true;
     var n = 0;
     Object.keys(projects).forEach(function (corr) {
