@@ -9,6 +9,7 @@ var DRY_RUN = true;            // ✏️ false = update
 var CREATOR_ID = 'ALLE0539';   // ✏️ migration user
 var LIMIT = 20;                // ✏️ test first; then e.g. 5000 per run, run again until "left: 0"
 var SHARD = '';                // ✏️ run several copies: '0-3', '4-7', '8-b', 'c-f'
+var PROJECT = '';              // ✏️ test on ONE project: its number, e.g. 'PRJ0013414'; '' = all migrated cards
 var RA = 'sn_plng_att_core_resource_assignment';
 
 var cache = {};
@@ -28,6 +29,7 @@ function exists(id) { var a = new GlideRecord(RA); return id && a.get(id); }
 
 var tc = new GlideRecord('time_card');
 tc.addQuery('sys_created_by', CREATOR_ID);
+if (PROJECT) tc.addEncodedQuery('task.number=' + PROJECT + '^ORtask.ref_pm_project_task.top_task.number=' + PROJECT);
 if (SHARD) {
     var hex = '0123456789abcdef', hi = hex.indexOf(SHARD.charAt(2)) + 1;
     tc.addQuery('sys_id', '>=', SHARD.charAt(0)); if (hi < 16) tc.addQuery('sys_id', '<', hex.charAt(hi));
