@@ -76,3 +76,12 @@ PROD steps:
 | Env | Import set | Rows | Inserted | Ignored | Errors | Notes |
 |---|---|---|---|---|---|---|
 | DEV | ISET23911199 | 9 | 9 | 0 | 0 after date format fix | Sawmill only |
+
+## Defect: resource hours / actuals (Kristen Hicks and others)
+Finding 12-10: planned effort 0 on some migrated assignments (Epic Cheers 17 h was typed in by hand after go-live);
+actual hours 0 because migrated time cards have no resource assignment. Likely cause of effort 0: RM schedule records
+were added only for role pps_resource (Kristen Hicks has no pps_resource), so "Validate Resource availability" zeroed it.
+Fix order (PROD):
+1. resource_assignments_effort_restore.js  DRY_RUN, PROJECT = one project -> real -> all (LIMIT 2000, until left: 0)
+2. noAssignment projects -> x_mig.adaptive.scope = printed list -> Resources Load All Records -> transform
+3. timecards_link_resource_assignment.js   DRY_RUN, PROJECT = PRJ0010289 (ENT) -> real -> check RA0017448 actual hours -> all
