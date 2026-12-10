@@ -1,7 +1,7 @@
 // Data Source: "Adaptive Invoices - API"   Type: Custom (Load by Script)          OPTION B (per-invoice actuals)
 // Import set table: u_import_adaptive_invoices - create it with these columns (String, 100 unless noted):
-//   Correlation ID, Project Correlation ID, Invoice Number, Invoice Date (Date), Amount (Decimal), Funding Type,
-//   PO Number, Vendor, Description (String 1000)
+//   Correlation ID, Project Correlation ID, Invoice Number, Invoice Date, Amount, Funding Type, Cost Type,
+//   PO Number, Vendor, Description   (all String; Description length 1000)
 // One row per Adaptive INVOICE requisition (requisition type = Invoice) of a migrated project. POs are commitments,
 // not actuals - not loaded. Transform: invoice_expense_line_transform.js (-> fm_expense_line, Processed).
 // Totals per month equal Adaptive's budget-line ActualRevenue (checked on Sawmill MOB: Jul 402,432.43, Aug 35,046.50).
@@ -22,6 +22,7 @@
     var PO_FIELD = 'C_RelatedPO1';           // confirmed: Related PO number (String, e.g. 35000003583)
     var VENDOR_FIELD = 'C_Vendor';           // confirmed: Vendor (String)
     var DESC_FIELD = 'Description';          // e.g. 'Zones Quote'
+    var COST_TYPE_FIELD = 'C_CategoryNLR';   // Category -> NonLaborResource (the cost type, e.g. Hardware Capex)
     var ONLY = [];                           // test: project numbers or names; [] = use the scope property
     // ==========================================================================================
 
@@ -34,7 +35,7 @@
             while (lr.next()) if (lr.getValue('u_correlation_id')) LATEST[lr.getValue('u_correlation_id')] = true; }
     } else if (SCOPE) ONLY = SCOPE.split(/\s*;\s*/).filter(function (x) { return x; });
 
-    var LABELS = ['Correlation ID', 'Project Correlation ID', 'Invoice Number', 'Invoice Date', 'Amount', 'Funding Type', 'PO Number', 'Vendor', 'Description'];
+    var LABELS = ['Correlation ID', 'Project Correlation ID', 'Invoice Number', 'Invoice Date', 'Amount', 'Funding Type', 'Cost Type', 'PO Number', 'Vendor', 'Description'];
     var table = data_source.getValue('import_set_table_name'), col = {};
     var d = new GlideRecord('sys_dictionary'); d.addQuery('name', table); d.addQuery('element', 'STARTSWITH', 'u_'); d.query();
     while (d.next()) col[(d.getValue('column_label') || '').toLowerCase().trim()] = d.getValue('element');
@@ -65,7 +66,7 @@
     function money(x) { return parseFloat(val(x)) || 0; }
     function last(x) { return String(val(x)).split('/').pop(); }   // reference ids like /C_C_RequisitionsRequisitionType/Invoice
     var select = [PROJECT_FIELD, TYPE_FIELD, NUMBER_FIELD, DATE_FIELD].concat(AMOUNT_FIELDS)
-        .concat([FUNDING_FIELD, PO_FIELD, VENDOR_FIELD, DESC_FIELD]).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
+        .concat([FUNDING_FIELD, PO_FIELD, VENDOR_FIELD, DESC_FIELD, COST_TYPE_FIELD + '.Name']).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
 
     var rows = 0, skippedType = 0, zero = 0;
     for (var i = 0; i < projects.length; i += 20) {
@@ -85,6 +86,7 @@
                 row[col['invoice date']] = String(val(e[DATE_FIELD])).substring(0, 10);
                 row[col['amount']] = String(Math.round(amount * 100) / 100);
                 row[col['funding type']] = FUNDING_FIELD ? last(e[FUNDING_FIELD]) : '';
+                row[col['cost type']] = e[COST_TYPE_FIELD] && e[COST_TYPE_FIELD].Name ? String(e[COST_TYPE_FIELD].Name) : '';
                 row[col['po number']] = PO_FIELD ? String(val(e[PO_FIELD])) : '';
                 row[col['vendor']] = VENDOR_FIELD ? String(val(e[VENDOR_FIELD])) : '';
                 row[col['description']] = String(val(e[DESC_FIELD]) || '').substring(0, 1000);

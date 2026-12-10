@@ -1,77 +1,88 @@
-// OPTION B: Adaptive INVOICES -> fm_expense_line, one expense line per invoice (instead of one per cost type per month).
-// Transform Map "Import Adaptive Invoices": u_import_adaptive_invoices -> fm_expense_line
-//   Field map: Use source script, Target field = task,              -> PART A
-//   Field map: u_correlation_id -> correlation_id   Coalesce = true (if fm_expense_line has no correlation_id field,
-//              coalesce on task + short_description instead: PART A and PART B both Coalesce = true)
-//   Field map: Use source script, Target field = short_description  -> PART B
-//   Field map: u_amount       -> amount (direct)
-//   Field map: u_invoice_date -> date   (direct, Date format yyyy-MM-dd)
-//   Field map: Use source script, Target field = cost_plan          -> PART C
-//   Field map: Use source script, Target field = expense_type       -> PART D (TARGET = 'expense_type')
-//   Field map: Use source script, Target field = state              -> PART D (TARGET = 'state', VALUE 'Processed')
-//   Transform Scripts: onBefore                                     -> PART E
-//   Transform Scripts: onStart                                      -> PART F (removes option A's monthly lines)
-// Test on ONE project first (x_mig.adaptive.scope = its PRJ number): Expense Lines = Adaptive invoice list, total = Actual.
+// OPTION B: Adaptive INVOICES (C_Requisitions, type Invoice) -> fm_expense_line, one expense line per invoice.
+// Transform Map "Import Adaptive Invoices": source u_import_adaptive_invoices -> target fm_expense_line, Run business rules ON.
+// Field maps (same pattern as the proven "Import Adaptive Actuals" map):
+//   1. Use source script, Target task,              Coalesce = true  -> PART A
+//   2. Use source script, Target short_description, Coalesce = true  -> PART B
+//   3. Use source script, Target cost_plan                           -> PART C
+//   4. Use source script, Target resource_type                       -> PART D
+//   5. Use source script, Target expense_type                        -> PART E (TARGET = 'expense_type')
+//   6. Use source script, Target state                               -> PART E (TARGET = 'state')
+//   7. Source u_amount       -> Target amount
+//   8. Source u_invoice_date -> Target date   (Date format yyyy-MM-dd)
+// Transform scripts:
+//   onStart  (Order 100) -> PART G   removes the monthly "Adaptive actual:" lines of these projects (no double count)
+//   onBefore (Order 100) -> PART F   skips invoices of projects not migrated / zero amount
 
-// ---------- PART A: field map -> task (the project) ----------
+// ---------- PART A: field map -> task (the migrated project or demand) ----------
 answer = (function transformEntry(source) {
     var p = null;
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
     return p ? p.getUniqueValue() : '';
 })(source);
 
-// ---------- PART B: field map -> short_description, e.g. "Adaptive invoice 97132 (PO 35000003592)" ----------
+// ---------- PART B: field map -> short_description (unique per invoice; also the coalesce key) ----------
+// e.g. "Adaptive invoice 9494583 (PO 35000003583) - Zones: Zones Quote"
 answer = (function transformEntry(source) {
-    var po = (source.u_po_number + '').trim();
-    var v = (source.u_vendor + '').trim(), ds = (source.u_description + '').trim();
-    return 'Adaptive invoice ' + (source.u_invoice_number + '').trim() + (po && po != 'undefined' ? ' (PO ' + po + ')' : '') +
-        (v && v != 'undefined' ? ' - ' + v : '') + (ds && ds != 'undefined' ? ': ' + ds : '');
+    function s(x) { x = (x + '').trim(); return x == 'undefined' || x == 'null' ? '' : x; }
+    var po = s(source.u_po_number), v = s(source.u_vendor), ds = s(source.u_description);
+    return ('Adaptive invoice ' + s(source.u_invoice_number) + (po ? ' (PO ' + po + ')' : '') + (v ? ' - ' + v : '') + (ds ? ': ' + ds : '')).substring(0, 160);
 })(source);
 
-// ---------- PART C: field map -> cost_plan (the project's cost plan for that month, same funding type) ----------
-// Matches option A: cost plans are named "<cost type> <yyyy-MM>". Picks a cost plan of the project whose name ends with
-// the invoice month and whose expense type matches the funding type; else leaves it empty (amount still rolls up).
+// ---------- PART C: field map -> cost_plan ("<cost type> <yyyy-MM>" of the invoice month; blank if none) ----------
 answer = (function transformEntry(source) {
-    var month = (source.u_invoice_date + '').substring(0, 7);
-    var proj = new GlideRecord('pm_project');
-    if (!proj.get('correlation_id', source.u_project_correlation_id + '')) return '';
-    var cp = new GlideRecord('cost_plan');
-    cp.addQuery('task', proj.getUniqueValue());
-    cp.addQuery('name', 'ENDSWITH', month);
-    var ft = (source.u_funding_type + '').toLowerCase();
-    if (ft == 'capex' || ft == 'opex') cp.addQuery('expense_type', ft);
-    cp.setLimit(1); cp.query();
-    return cp.next() ? cp.getUniqueValue() : '';
+    var ct = (source.u_cost_type + '').trim(), month = (source.u_invoice_date + '').substring(0, 7);
+    if (!ct || ct == 'undefined') return '';
+    var p = null;
+    ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
+    if (!p) return '';
+    var c = new GlideRecord('cost_plan');
+    c.addQuery('task', p.getUniqueValue()); c.addQuery('name', ct + ' ' + month); c.setLimit(1); c.query();
+    return c.next() ? c.getUniqueValue() : '';
 })(source);
 
-// ---------- PART D: field map -> expense_type / state ----------
+// ---------- PART D: field map -> resource_type (cost type, by name) ----------
 answer = (function transformEntry(source) {
-    var TARGET = 'expense_type';   // ✏️ 'expense_type' or 'state'
-    if (TARGET == 'state') return 'processed';                         // ✏️ check the choice VALUE of "Processed"
-    var ft = (source.u_funding_type + '').toLowerCase();
-    return ft == 'capex' || ft == 'opex' ? ft : '';
+    var t = new GlideRecord('resource_type_definition');
+    return t.get('name', (source.u_cost_type + '').trim()) ? t.getUniqueValue() : '';
 })(source);
 
-// ---------- PART E: onBefore - only invoices of migrated projects ----------
+// ---------- PART E: field maps -> expense_type and state (choice looked up by label) ----------
+// expense_type map: TARGET = 'expense_type' (VALUE = funding type Capex / Opex)
+// state map:        TARGET = 'state'        (VALUE = 'Processed' - processed lines roll up to actual cost)
+answer = (function transformEntry(source) {
+    var TARGET = 'expense_type';   // ✏️ 'expense_type' in map 5, 'state' in map 6
+    var VALUE = TARGET == 'state' ? 'Processed' : (source.u_funding_type + '').trim();
+    var c = new GlideRecord('sys_choice');
+    c.addQuery('name', 'fm_expense_line'); c.addQuery('element', TARGET); c.addQuery('inactive', '!=', true); c.query();
+    while (c.next()) {
+        if ((c.getValue('label') || '').toLowerCase() == VALUE.toLowerCase() ||
+            (c.getValue('value') || '').toLowerCase() == VALUE.toLowerCase()) return c.getValue('value');
+    }
+    log.warn('fm_expense_line.' + TARGET + ': no choice for "' + VALUE + '"');
+    return '';
+})(source);
+
+// ---------- PART F: onBefore - only invoices of migrated projects, non-zero ----------
 (function runTransformScript(source, map, log, target) {
     var ok = false;
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!ok && g.get('correlation_id', source.u_project_correlation_id + '')) ok = true; });
     if (!ok || !parseFloat(source.u_amount)) ignore = true;
 })(source, map, log, target);
 
-// ---------- PART F: onStart - remove option A's monthly "Adaptive actual:" lines of the projects in this load ----------
-// Otherwise the same money is counted twice (monthly line + invoice lines). Business rules ON so actual cost updates.
+// ---------- PART G: onStart - remove option A's monthly "Adaptive actual:" lines of the projects in this import set ----------
 (function runTransformScript(source, map, log, target) {
-    var REMOVE_MONTHLY = true;   // ✏️ false = keep them (only if option A was never loaded)
-    if (!REMOVE_MONTHLY) return;
+    var set = (typeof import_set != 'undefined' && import_set) ? import_set.getUniqueValue() : '';
+    if (!set) { log.warn('onStart: import set not found - monthly lines NOT removed'); return; }
     var projects = {};
-    var r = new GlideRecord(source.getTableName()); r.addQuery('sys_import_set', source.getValue('sys_import_set')); r.query();
+    var r = new GlideRecord('u_import_adaptive_invoices'); r.addQuery('sys_import_set', set); r.query();
     while (r.next()) projects[r.getValue('u_project_correlation_id')] = true;
     var n = 0;
     Object.keys(projects).forEach(function (corr) {
-        var p = new GlideRecord('pm_project'); if (!p.get('correlation_id', corr)) return;
-        var e = new GlideRecord('fm_expense_line'); e.addQuery('task', p.getUniqueValue()); e.addQuery('short_description', 'STARTSWITH', 'Adaptive actual:'); e.query();
-        while (e.next()) { e.deleteRecord(); n++; }
+        ['pm_project', 'dmn_demand'].forEach(function (t) {
+            var p = new GlideRecord(t); if (!p.get('correlation_id', corr)) return;
+            var e = new GlideRecord('fm_expense_line'); e.addQuery('task', p.getUniqueValue()); e.addQuery('short_description', 'STARTSWITH', 'Adaptive actual:'); e.query();
+            while (e.next()) { e.deleteRecord(); n++; }
+        });
     });
-    log.info('Option B: removed ' + n + ' monthly "Adaptive actual:" expense lines of ' + Object.keys(projects).length + ' projects');
+    log.info('Removed ' + n + ' monthly "Adaptive actual:" expense lines of ' + Object.keys(projects).length + ' projects');
 })(source, map, log, target);
