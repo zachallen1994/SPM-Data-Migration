@@ -1,5 +1,5 @@
 // OPTION B: Adaptive INVOICES (C_Requisitions, type Invoice) -> fm_expense_line, one expense line per invoice.
-// Transform Map "Import Adaptive Invoices": source u_import_adaptive_invoices -> target fm_expense_line, Run business rules ON.
+// Transform Map "Import Adaptive Invoices": source u_adaptive_invoices (label Adaptive Invoices) -> target fm_expense_line, Run business rules ON.
 // Field maps (same pattern as the proven "Import Adaptive Actuals" map):
 //   1. Use source script, Target task,              Coalesce = true  -> PART A
 //   2. Use source script, Target short_description, Coalesce = true  -> PART B
@@ -74,7 +74,7 @@ answer = (function transformEntry(source) {
     var set = (typeof import_set != 'undefined' && import_set) ? import_set.getUniqueValue() : '';
     if (!set) { log.warn('onStart: import set not found - monthly lines NOT removed'); return; }
     var projects = {};
-    var table = map.getValue('source_table');   // the staging table of this map, whatever its exact name
+    var table = import_set.getValue('table_name') || 'u_adaptive_invoices';   // staging table of this import set (DEV: u_adaptive_invoices)
     var r = new GlideRecord(table); r.addQuery('sys_import_set', set); r.query();
     while (r.next()) projects[r.getValue('u_project_correlation_id')] = true;
     var n = 0;
