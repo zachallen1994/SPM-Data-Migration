@@ -27,8 +27,10 @@ while (u.next()) {
     var role = new GlideRecord('sys_user_has_role'); role.addQuery('user', u.getUniqueValue()); role.addQuery('role.name', 'pps_resource'); role.query();
     var uhs = [], s = new GlideRecord('user_has_schedule'); s.addQuery('user', u.getUniqueValue()); s.query();
     while (s.next()) uhs.push(s.getDisplayValue('schedule') + ' (' + (s.getValue('context') || '') + ')');
-    var prof = '?', ep = new GlideRecord('sn_employee_profile');
-    if (ep.isValid()) { ep.addQuery('user', u.getUniqueValue()); ep.query(); prof = ep.next() ? 'yes' + (ep.isValidField('employment_end_date') && ep.getValue('employment_end_date') ? ', end ' + ep.getValue('employment_end_date') : '') : 'NO'; }
+    var prof = '?', any = new GlideRecord('sn_employee_profile'); any.setLimit(1); any.query();
+    var profReadable = any.hasNext();           // Global is often denied read (Restricted Caller Access) -> every user would look like "NO"
+    var ep = new GlideRecord('sn_employee_profile');
+    if (ep.isValid()) { ep.addQuery('user', u.getUniqueValue()); ep.query(); prof = ep.next() ? 'yes' + (ep.isValidField('employment_end_date') && ep.getValue('employment_end_date') ? ', end ' + ep.getValue('employment_end_date') : '') : (profReadable ? 'NO' : 'NOT READABLE from this scope'); }
     gs.print('  ' + u.name + ' | ' + u.user_name + ' | ' + u.email + ' | active ' + u.active + ' | pps_resource ' + (role.hasNext() ? 'yes' : 'NO') +
         ' | user schedule ' + (u.getDisplayValue('schedule') || '(none)') + ' | user_has_schedule ' + (uhs.join(', ') || '(none)') + ' | employee profile ' + prof);
 }
