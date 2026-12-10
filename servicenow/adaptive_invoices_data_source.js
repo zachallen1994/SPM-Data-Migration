@@ -1,5 +1,5 @@
 // Data Source: "Adaptive Invoices - API"   Type: Custom (Load by Script)          OPTION B (per-invoice actuals)
-// Import set table: u_import_adaptive_invoices - create it with these columns (String, 100 unless noted):
+// Import set table: u_adaptive_invoices (label Adaptive Invoices) - create it with these columns (String, 100 unless noted):
 //   Correlation ID, Project Correlation ID, Invoice Number, Invoice Date, Amount, Funding Type, Cost Type,
 //   PO Number, Vendor, Description   (all String; Description length 1000)
 // One row per Adaptive INVOICE requisition (requisition type = Invoice) of a migrated project. POs are commitments,

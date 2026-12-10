@@ -60,3 +60,19 @@
 - Approved start/end dates: approved_dates_fix.js after the last projects load (BA decision: = planned or blank).
 - Portfolio plans created for 3 programs (Cybersecurity TPRM, LCP, Urgent Care) - source unknown, not deleted.
 - Implementation: PROD default Effort type is FTE, should be Hours.
+
+## Defect: Adaptive invoices -> expense lines (Option B)
+DEV verified 12-10 on 25032-30789-RSFH Sawmill MOB Build (PRJ0012872): 9 invoice lines, Processed, Capex, sum 437,478.93 = Actual cost.
+
+PROD steps:
+1. DEV update set must hold: table u_adaptive_invoices (all columns), data source "Adaptive Invoices - API", transform map "Import Adaptive Invoices" (8 field maps, 2 scripts). Commit it in TEST, then PROD.
+2. PROD sys_dictionary, table u_adaptive_invoices: max length 100 on Correlation ID, Project Correlation ID, Invoice Number, PO Number, Vendor, Cost Type; 1000 on Description (else IDs are cut to 40 and every row is ignored).
+3. Field map u_invoice_date -> date: Date format yyyy-MM-dd.
+4. Scripts: onStart = PART G (table u_adaptive_invoices), onBefore = PART F (servicenow/invoice_expense_line_transform.js).
+5. Test one project: x_mig.adaptive.scope = 25032-30789-RSFH Sawmill MOB Build (or its PRJ number) -> Load All Records -> Transform -> expect 9 lines, 437,478.93.
+6. All projects: x_mig.adaptive.scope = all -> Load All Records -> Transform. Record the import set below.
+7. Set x_mig.adaptive.scope back to what it was.
+
+| Env | Import set | Rows | Inserted | Ignored | Errors | Notes |
+|---|---|---|---|---|---|---|
+| DEV | ISET23911199 | 9 | 9 | 0 | 0 after date format fix | Sawmill only |
