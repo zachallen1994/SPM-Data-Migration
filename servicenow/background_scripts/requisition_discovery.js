@@ -5,8 +5,9 @@
 //         3) the records for PROJECT with the fields that matter (type, number, amounts, dates, project link)
 // DEV / TEST / PROD safe. Result also in System Logs, source "requisition_discovery".
 var PROJECT = '25032-30789-RSFH Sawmill MOB Build';   // ✏️ exact Adaptive project name (has 18 requisitions)
-var EXTRA = [];                                       // ✏️ add entity names here if step 1 misses it, e.g. ['C_Requisition']
-function out(m) { gs.print(m); gs.log(m, 'requisition_discovery'); }
+var EXTRA = [];
+var ONLY_ENTITIES = ['C_Requisitions', 'C_FAInvoices'];   // ✏️ just these (found in the first run); [] = every candidate                                       // ✏️ add entity names here if step 1 misses it, e.g. ['C_Requisition']
+function out(m) { gs.print(m); }
 function call(method, path, body) {
     var r = new sn_ws.RESTMessageV2();
     r.setHttpMethod(method);
@@ -22,7 +23,7 @@ try {
     var proj = ((call('POST', '/data/query', { q: "SELECT Name FROM Project WHERE Name = '" + PROJECT.replace(/'/g, "''") + "'" }).entities) || [])[0];
     out('Project: ' + (proj ? proj.id : 'NOT FOUND'));
     var all = (call('GET', '/metadata/listEntities').typeNames || []);
-    var names = all.filter(function (n) { return /requisit|invoice|purchase|^c_po|procure|commit|spend/i.test(n); }).concat(EXTRA);
+    var names = ONLY_ENTITIES.length ? ONLY_ENTITIES : all.filter(function (n) { return /requisit|invoice|purchase|^c_po|procure|commit|spend/i.test(n); }).concat(EXTRA);
     out('1. candidate entities: ' + (names.join(', ') || '(none)') + '  | total entities: ' + all.length);
     names.forEach(function (ent) {
         var d = call('GET', '/metadata/describeEntities?typeNames=' + ent);
