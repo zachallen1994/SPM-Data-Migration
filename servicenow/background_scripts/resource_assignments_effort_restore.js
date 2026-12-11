@@ -22,6 +22,14 @@ var LIMIT = 20;                // ✏️ updates per run: test 20, then e.g. 200
 var ADD_RM_SCHEDULE = true;    // ✏️ add the "Resource Management Schedule" record (user_has_schedule) when the person has none
 var STAGING = 'u_import_adaptive_resources';
 var RA = 'sn_plng_att_core_resource_assignment';
+// Settings can come from system properties (create them once in sys_properties, no script edit / move needed):
+//   x_mig.fix.dry_run = true | false     x_mig.fix.project = PRJ number or blank     x_mig.fix.limit = number
+function prop(n, d) { var v = (gs.getProperty(n, '') + '').trim(); return v === '' ? d : v; }
+DRY_RUN = prop('x_mig.fix.dry_run', DRY_RUN + '') != 'false';
+LIMIT = parseInt(prop('x_mig.fix.limit', LIMIT + ''), 10);
+PROJECT = prop('x_mig.fix.project', PROJECT);
+ISET = prop('x_mig.fix.iset', ISET);
+gs.print('Settings: DRY_RUN ' + DRY_RUN + ' | LIMIT ' + LIMIT + ' | PROJECT ' + (PROJECT || '(all)') + ' | ISET ' + ISET);
 
 function userOf(row) {         // same lookup as transform PART B
     var email = (row.getValue('u_resource_email') || '').toLowerCase().trim(), name = (row.getValue('u_resource_name') || '').trim();

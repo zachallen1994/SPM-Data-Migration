@@ -11,6 +11,13 @@ var LIMIT = 20;                // ✏️ test first; then e.g. 5000 per run, run
 var SHARD = '';                // ✏️ run several copies: '0-3', '4-7', '8-b', 'c-f'
 var PROJECT = '';              // ✏️ test on ONE project: its number, e.g. 'PRJ0013414'; '' = all migrated cards
 var RA = 'sn_plng_att_core_resource_assignment';
+// Settings can come from system properties (create them once in sys_properties, no script edit / move needed):
+//   x_mig.fix.dry_run = true | false     x_mig.fix.project = PRJ number or blank     x_mig.fix.limit = number
+function prop(n, d) { var v = (gs.getProperty(n, '') + '').trim(); return v === '' ? d : v; }
+DRY_RUN = prop('x_mig.fix.dry_run', DRY_RUN + '') != 'false';
+LIMIT = parseInt(prop('x_mig.fix.limit', LIMIT + ''), 10);
+PROJECT = prop('x_mig.fix.project', PROJECT);
+gs.print('Settings: DRY_RUN ' + DRY_RUN + ' | LIMIT ' + LIMIT + ' | PROJECT ' + (PROJECT || '(all)'));
 
 var cache = {};
 function projectOf(taskId) {
