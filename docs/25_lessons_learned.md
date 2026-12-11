@@ -1,0 +1,16 @@
+# Lessons learned (collected during the migration; finish at close)
+
+1. **Check the target environment before every load, not after.** Differences between DEV / TEST / PROD (e.g. PART J,
+   PARENT_TABLES, column lengths) were found only after a load created wrong data. Deletes and cleanup in SPM are slow
+   (Delete Jobs, cross-scope blocks, cascades), so a wrong load costs far more than a 5-minute check. -> docs/24_simple_checklist.md section A.
+2. **Design for the access we actually have.** Background scripts are not available in TEST / PROD; every script edit
+   meant a new update set. Scripts that must run there are moved once and steered by properties (x_mig.fix.*).
+3. **Check what REFERENCES a table before deleting from it.** Deleting task-level resource assignments cleared
+   time_card.resource_assignment; Preview Cascade shows only what is deleted, not what points at it.
+4. **Map every link reports use, not only the visible fields.** Time card -> resource assignment (resource group in
+   labor reports) was never in the mapping.
+5. **Business-rule side effects at load time need a dry run on real people.** "Validate Resource availability" set
+   effort to 0 for people without an RM schedule (no pps_resource role) - not visible in the import set counts.
+6. **Import set String columns default to 40 characters** - correlation ids (46) were cut and every row was ignored.
+   Set lengths before the first load.
+7. **Keep instructions small.** One step, one check, then the next.
