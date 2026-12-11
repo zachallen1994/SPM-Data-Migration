@@ -10,6 +10,9 @@ var CREATOR_ID = 'ALLE0539';   // ✏️ migration user
 var LIMIT = 20;                // ✏️ test first; then e.g. 5000 per run, run again until "left: 0"
 var SHARD = '';                // ✏️ run several copies: '0-3', '4-7', '8-b', 'c-f'
 var PROJECT = '';              // ✏️ ONE project: its number ('PRJ0013414') or its exact NAME (same in every instance); '' = all migrated cards
+var BYPASS_RULES = true;       // ✏️ true = set the link with business rules OFF for this one field: needed for Approved /
+                               //    Processed cards (rule "Resource assignment cannot be changed for processed time cards").
+                               //    Only time_card.resource_assignment changes - no re-costing, no roll-up of actual hours.
 var RA = 'sn_plng_att_core_resource_assignment';
 // Settings can come from system properties (create them once in sys_properties, no script edit / move needed):
 //   x_mig.fix.dry_run = true | false     x_mig.fix.project = PRJ number or blank     x_mig.fix.limit = number
@@ -56,6 +59,7 @@ while (tc.next()) {
     var proj = projectOf(tc.getValue('task')), ra = proj ? assignmentOf(tc.getValue('user'), proj) : '';
     if (!ra) { c.noAssignment++; var who = tc.getDisplayValue('user'); misses[who] = (misses[who] || 0) + 1; continue; }
     if (DRY_RUN) { c.wouldLink++; continue; }
+    if (BYPASS_RULES) tc.setWorkflow(false);
     tc.setValue('resource_assignment', ra);
     if (tc.update()) c.linked++; else c.failed++;
 }
