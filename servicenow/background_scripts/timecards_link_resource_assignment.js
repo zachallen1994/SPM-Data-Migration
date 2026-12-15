@@ -10,6 +10,7 @@ var CREATOR_ID = 'ALLE0539';   // ✏️ migration user
 var LIMIT = 20;                // ✏️ test first; then e.g. 5000 per run, run again until "left: 0"
 var SHARD = '';                // ✏️ run several copies: '0-3', '4-7', '8-b', 'c-f'
 var PROJECT = '';              // ✏️ ONE project: its number ('PRJ0013414') or its exact NAME (same in every instance); '' = all migrated cards
+var MATCH_BY_EMAIL = true;      // ✏️ true = when the card's user has no assignment, use the assignment of another user record with the SAME email
 var BYPASS_RULES = true;       // ✏️ true = set the link with business rules OFF for this one field: needed for Approved /
                                //    Processed cards (rule "Resource assignment cannot be changed for processed time cards").
                                //    Only time_card.resource_assignment changes - no re-costing, no roll-up of actual hours.
@@ -33,8 +34,17 @@ function assignmentOf(user, project) {
     var k = user + project;
     if (cache.hasOwnProperty(k)) return cache[k];
     var a = new GlideRecord(RA); a.addQuery('task', project); a.addQuery('user_resource', user); a.setLimit(1); a.query();
-    return (cache[k] = a.next() ? a.getUniqueValue() : '');
+    if (a.next()) return (cache[k] = a.getUniqueValue());
+    // Duplicate users: the card and the assignment can sit on DIFFERENT user records of the same person (e.g. card on
+    // inactive CHAP0026, assignment on active CHAP0199 - same email). Then match the assignment by the user's EMAIL.
+    var u = new GlideRecord('sys_user'), email = u.get(user) ? (u.getValue('email') || '').toLowerCase().trim() : '';
+    if (MATCH_BY_EMAIL && email) {
+        var b = new GlideRecord(RA); b.addQuery('task', project); b.addQuery('user_resource.email', email); b.orderByDesc('user_resource.active'); b.setLimit(1); b.query();
+        if (b.next()) { byEmail[k] = true; return (cache[k] = b.getUniqueValue()); }
+    }
+    return (cache[k] = '');
 }
+var byEmail = {};
 function exists(id) { var a = new GlideRecord(RA); return id && a.get(id); }
 
 var tc = new GlideRecord('time_card');
@@ -69,6 +79,7 @@ while (tc.next()) {
         }
         continue;
     }
+    if (byEmail[tc.getValue('user') + proj]) c.viaEmail = (c.viaEmail || 0) + 1;
     if (DRY_RUN) { c.wouldLink++; continue; }
     if (BYPASS_RULES) tc.setWorkflow(false);
     tc.setValue('resource_assignment', ra);
