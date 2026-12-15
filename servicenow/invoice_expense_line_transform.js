@@ -25,7 +25,11 @@ answer = (function transformEntry(source) {
 answer = (function transformEntry(source) {
     function s(x) { x = (x + '').trim(); return x == 'undefined' || x == 'null' ? '' : x; }
     var po = s(source.u_po_number), v = s(source.u_vendor), ds = s(source.u_description);
-    return ('Adaptive invoice ' + s(source.u_invoice_number) + (po ? ' (PO ' + po + ')' : '') + (v ? ' - ' + v : '') + (ds ? ': ' + ds : '')).substring(0, 160);
+    // Cut to the field's REAL length (80 on fm_expense_line): a longer value is stored cut, then no longer equals the
+    // coalesce value on the next run -> a duplicate line per run (seen 12-15 on Graybar invoices).
+    var max = 80;
+    try { max = new GlideRecord('fm_expense_line').getElement('short_description').getED().getLength() || 80; } catch (e) { }
+    return ('Adaptive invoice ' + s(source.u_invoice_number) + (po ? ' (PO ' + po + ')' : '') + (v ? ' - ' + v : '') + (ds ? ': ' + ds : '')).substring(0, max);
 })(source);
 
 // ---------- PART C: field map -> cost_plan = the project's "<cost type> <yyyy-MM>" plan of the invoice month ----------

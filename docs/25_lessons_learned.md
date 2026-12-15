@@ -19,3 +19,5 @@
    8,608 h vs ~4,250 h). A blank source value should stay blank / be reported, not be replaced by another field.
 9. **Import set rows are deleted after a few days** (import set cleanup). Keep a copy (export) of staging data needed
    for later checks, e.g. the go-live Resources load.
+10. **Coalesce values must fit the target field.** Invoice short descriptions were built to 160 characters but the
+    field holds 80; the stored (cut) value never matched again, so every re-run inserted a duplicate line.
