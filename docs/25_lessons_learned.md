@@ -14,3 +14,8 @@
 6. **Import set String columns default to 40 characters** - correlation ids (46) were cut and every row was ignored.
    Set lengths before the first load.
 7. **Keep instructions small.** One step, one check, then the next.
+8. **No silent fallbacks to a different measure.** Resource effort fell back to Adaptive "Work" when "Total Project
+   Assignment" was blank. Work is not the planned assignment (2x-17x too high, e.g. Grant Saul 26,509 h, Hinna Patel
+   8,608 h vs ~4,250 h). A blank source value should stay blank / be reported, not be replaced by another field.
+9. **Import set rows are deleted after a few days** (import set cleanup). Keep a copy (export) of staging data needed
+   for later checks, e.g. the go-live Resources load.
