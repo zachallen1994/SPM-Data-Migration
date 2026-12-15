@@ -57,7 +57,18 @@ while (tc.next()) {
     if (c.linked + c.wouldLink + c.noAssignment >= LIMIT) { c.left++; continue; }
     c.checked++;
     var proj = projectOf(tc.getValue('task')), ra = proj ? assignmentOf(tc.getValue('user'), proj) : '';
-    if (!ra) { c.noAssignment++; var who = tc.getDisplayValue('user'); misses[who] = (misses[who] || 0) + 1; continue; }
+    if (!ra) {
+        c.noAssignment++; var who = tc.getDisplayValue('user'); misses[who] = (misses[who] || 0) + 1;
+        if (c.noAssignment <= 8) {          // why: which project did the card resolve to, and which users hold an assignment there
+            var t = new GlideRecord('planned_task'); t.get(tc.getValue('task'));
+            var same = [];
+            if (proj) { var a2 = new GlideRecord(RA); a2.addQuery('task', proj); a2.addQuery('user_resource.name', who); a2.query();
+                while (a2.next()) same.push(a2.getValue('number') + ' user ' + a2.user_resource.user_name + ' (' + a2.getValue('user_resource') + ')'); }
+            gs.print('MISS | ' + who + ' user ' + tc.user.user_name + ' (' + tc.getValue('user') + ') | card task ' + t.getValue('number') + ' ' + t.getValue('sys_class_name') +
+                ' | top task ' + (t.top_task.number || '(empty)') + ' | project found ' + (proj ? 'yes' : 'NO') + ' | same-name assignments there: ' + (same.join('; ') || 'none'));
+        }
+        continue;
+    }
     if (DRY_RUN) { c.wouldLink++; continue; }
     if (BYPASS_RULES) tc.setWorkflow(false);
     tc.setValue('resource_assignment', ra);
