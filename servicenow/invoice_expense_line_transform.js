@@ -28,16 +28,36 @@ answer = (function transformEntry(source) {
     return ('Adaptive invoice ' + s(source.u_invoice_number) + (po ? ' (PO ' + po + ')' : '') + (v ? ' - ' + v : '') + (ds ? ': ' + ds : '')).substring(0, 160);
 })(source);
 
-// ---------- PART C: field map -> cost_plan ("<cost type> <yyyy-MM>" of the invoice month; blank if none) ----------
+// ---------- PART C: field map -> cost_plan = the project's "<cost type> <yyyy-MM>" plan of the invoice month ----------
+// Budget plans exist only for months with an Adaptive BUDGET line. With no plan, ServiceNow put the invoice on a
+// "System generated CapEx costplan" (Other Capex) or on the labor plan (Resource_Internal_Capex / Labor Capex).
+// So when the plan is missing it is CREATED here: same name / cost type / fiscal month as the budget plans
+// (cost_plan_transform.js), planned cost 0 - the budget does not change, the actual lands on the right cost type.
 answer = (function transformEntry(source) {
     var ct = (source.u_cost_type + '').trim(), month = (source.u_invoice_date + '').substring(0, 7);
-    if (!ct || ct == 'undefined') return '';
+    if (!ct || ct == 'undefined' || !/^\d{4}-\d{2}$/.test(month)) return '';
     var p = null;
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
     if (!p) return '';
+    var name = ct + ' ' + month;
     var c = new GlideRecord('cost_plan');
-    c.addQuery('task', p.getUniqueValue()); c.addQuery('name', ct + ' ' + month); c.setLimit(1); c.query();
-    return c.next() ? c.getUniqueValue() : '';
+    c.addQuery('task', p.getUniqueValue()); c.addQuery('name', name); c.setLimit(1); c.query();
+    if (c.next()) return c.getUniqueValue();
+    var type = new GlideRecord('resource_type_definition');
+    if (!type.get('name', ct)) { log.warn('No ServiceNow cost type "' + ct + '" - invoice ' + source.u_invoice_number + ' has no cost plan'); return ''; }
+    var day = month + '-15';                       // the 15th: fiscal periods are stored in UTC (see cost_plan_transform.js PART E)
+    var f = new GlideRecord('fiscal_period');
+    f.addQuery('fiscal_type', 'month');
+    f.addQuery('fiscal_start_date_time', '<=', day + ' 23:59:59');
+    f.addQuery('fiscal_end_date_time', '>=', day + ' 00:00:00');
+    f.setLimit(1); f.query();
+    if (!f.next()) { log.warn('No fiscal month for ' + month + ' - invoice ' + source.u_invoice_number + ' has no cost plan'); return ''; }
+    var cur = new GlideRecord('fx_currency'); cur.get('code', 'USD');
+    var n = new GlideRecord('cost_plan'); n.initialize();
+    n.setValue('task', p.getUniqueValue()); n.setValue('name', name); n.setValue('resource_type', type.getUniqueValue());
+    n.setValue('currency', cur.getUniqueValue()); n.setValue('start_fiscal_period', f.getUniqueValue()); n.setValue('end_fiscal_period', f.getUniqueValue());
+    n.setValue('unit_cost', 0); n.setValue('quantity', 1); n.setValue('recurring', false);
+    return n.insert() || '';
 })(source);
 
 // ---------- PART D: field map -> resource_type (cost type, by name) ----------
