@@ -65,8 +65,26 @@
     function val(x) { return x && typeof x == 'object' ? (x.value !== undefined ? x.value : (x.Name || x.id || '')) : (x === null || x === undefined ? '' : x); }
     function money(x) { return parseFloat(val(x)) || 0; }
     function last(x) { return String(val(x)).split('/').pop(); }   // reference ids like /C_C_RequisitionsRequisitionType/Invoice
+    // Cost type: the requisition's Non-Labor "Category" (COST_TYPE_FIELD, e.g. Hardware Capex) is often BLANK. Then it
+    // is built from the OTHER "Category" field (Hardware / Travel / Vendor Services / Other) + the funding type (Capex /
+    // Opex) -> "Hardware Capex", the ServiceNow cost type names. That field is found by its label "Category".
+    var CATEGORY_FIELD = '', CATEGORY_REF = false;
+    (function () {
+        var r = new sn_ws.RESTMessageV2(); r.setHttpMethod('GET');
+        r.setEndpoint(gs.getProperty('x_mig.adaptive.url') + '/metadata/describeEntities?typeNames=' + ENTITY);
+        r.setRequestHeader('Authorization', 'ApiKey ' + gs.getProperty('x_mig.adaptive.key'));
+        var res = r.execute(); if (res.getStatusCode() != 200) return;
+        JSON.parse(res.getBody()).entityDescriptions[0].fields.forEach(function (x) {
+            if (!CATEGORY_FIELD && x.name != COST_TYPE_FIELD && (x.label || '').toLowerCase().trim() == 'category') {
+                CATEGORY_FIELD = x.name; CATEGORY_REF = x.type == 'Entity' || (x.referencedEntities || []).length > 0;
+            }
+        });
+    })();
+    import_log.info('Invoices: category field ' + (CATEGORY_FIELD || 'NOT FOUND') + (CATEGORY_REF ? ' (reference)' : ''));
     var select = [PROJECT_FIELD, TYPE_FIELD, NUMBER_FIELD, DATE_FIELD].concat(AMOUNT_FIELDS)
-        .concat([FUNDING_FIELD, PO_FIELD, VENDOR_FIELD, DESC_FIELD, COST_TYPE_FIELD + '.Name']).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
+        .concat([FUNDING_FIELD, PO_FIELD, VENDOR_FIELD, DESC_FIELD, COST_TYPE_FIELD + '.Name',
+                 CATEGORY_FIELD ? CATEGORY_FIELD + (CATEGORY_REF ? '.Name' : '') : '']).filter(function (x, i, a) { return x && a.indexOf(x) == i; });
+    var fromNlr = 0, derived = 0, noType = 0;
 
     var rows = 0, skippedType = 0, zero = 0;
     for (var i = 0; i < projects.length; i += 20) {
@@ -86,7 +104,14 @@
                 row[col['invoice date']] = String(val(e[DATE_FIELD])).substring(0, 10);
                 row[col['amount']] = String(Math.round(amount * 100) / 100);
                 row[col['funding type']] = FUNDING_FIELD ? last(e[FUNDING_FIELD]) : '';
-                row[col['cost type']] = e[COST_TYPE_FIELD] && e[COST_TYPE_FIELD].Name ? String(e[COST_TYPE_FIELD].Name) : '';
+                var ct = e[COST_TYPE_FIELD] && e[COST_TYPE_FIELD].Name ? String(e[COST_TYPE_FIELD].Name).trim() : '';
+                if (ct) fromNlr++;
+                else {
+                    var cat = !CATEGORY_FIELD ? '' : CATEGORY_REF ? (e[CATEGORY_FIELD] && e[CATEGORY_FIELD].Name ? String(e[CATEGORY_FIELD].Name) : last(e[CATEGORY_FIELD])) : String(val(e[CATEGORY_FIELD]));
+                    cat = cat.trim(); var fund = FUNDING_FIELD ? last(e[FUNDING_FIELD]).trim() : '';
+                    if (cat && fund && cat != 'undefined') { ct = cat + ' ' + fund; derived++; } else noType++;
+                }
+                row[col['cost type']] = ct;
                 row[col['po number']] = PO_FIELD ? String(val(e[PO_FIELD])) : '';
                 row[col['vendor']] = VENDOR_FIELD ? String(val(e[VENDOR_FIELD])) : '';
                 row[col['description']] = String(val(e[DESC_FIELD]) || '').substring(0, 1000);
@@ -96,5 +121,6 @@
             from += 1000;
         } while (page.paging && page.paging.hasMore);
     }
-    import_log.info('Invoices loaded: ' + rows + ' | POs / other types skipped: ' + skippedType + ' | zero amount: ' + zero);
+    import_log.info('Invoices loaded: ' + rows + ' | POs / other types skipped: ' + skippedType + ' | zero amount: ' + zero +
+        ' | cost type from Non-Labor category: ' + fromNlr + ' | built from Category + funding: ' + derived + ' | no cost type: ' + noType);
 })(import_set_table, data_source, import_log, last_success_import_time);
