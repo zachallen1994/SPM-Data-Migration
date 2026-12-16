@@ -64,6 +64,11 @@ answer = (function transformEntry(source) {
 
 // ---------- PART F: onBefore - skip what cannot be a cost plan ----------
 (function runTransformScript(source, map, log, target) {
+    // 12-16 (BSMH): cost plans = Adaptive POs (po_cost_plan_transform.js). Budget lines no longer become cost plans;
+    // they still build the Project Funding records (Total Budget) in the onComplete script (project_funding_transform.js),
+    // which reads the import set rows itself, so ignoring every row here keeps the budget and creates no cost plan.
+    var CREATE_COST_PLANS = false;                         // ✏️ true = old behaviour (budget line -> cost plan per month)
+    if (!CREATE_COST_PLANS) { ignore = true; return; }
     var p = null;                                          // the migrated project OR demand
     ['pm_project', 'dmn_demand'].forEach(function (t) {
         var g = new GlideRecord(t);
