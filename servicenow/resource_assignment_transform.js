@@ -124,11 +124,12 @@ answer = (function transformEntry(source) {
 })(source);
 
 // ---------- PART G: field map -> effort (hours) = Adaptive "Total Project Assignment" (Resource Planning View) ----------
-// Staging columns "Total Assignment" (TotalAssignment, hours), fallback "Work". ServiceNow then creates the
+// Staging column "Total Assignment" (TotalAssignment, hours) only. ServiceNow then creates the
 // allocations (resource_allocation / _daily) by spreading the effort over start_date..end_date - the weekly hours.
 answer = (function transformEntry(source) {
+    // NO fallback to "Work" (12-15): Work is not the planned assignment (2x-17x too high, e.g. construction programs).
+    // Blank Total Assignment -> effort stays empty and is reported, not replaced by another measure.
     var h = parseFloat(source.getValue('u_total_assignment'));
-    if (isNaN(h) || h <= 0) h = parseFloat(source.getValue('u_work'));
     if (isNaN(h) || h <= 0) return '';
     return String(Math.round(h * 100) / 100);
 })(source);
