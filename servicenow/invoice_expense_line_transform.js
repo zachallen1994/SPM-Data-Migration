@@ -39,10 +39,18 @@ answer = (function transformEntry(source) {
 // (cost_plan_transform.js), planned cost 0 - the budget does not change, the actual lands on the right cost type.
 answer = (function transformEntry(source) {
     var ct = (source.u_cost_type + '').trim(), month = (source.u_invoice_date + '').substring(0, 7);
-    if (!ct || ct == 'undefined' || !/^\d{4}-\d{2}$/.test(month)) return '';
     var p = null;
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
     if (!p) return '';
+    // 12-16 (BSMH): PO = cost plan. The invoice goes on the plan of ITS PO (cost_plan.u_po_number = the invoice's
+    // Related PO; po_cost_plan_transform.js loads them - run POs first). No PO plan -> the cost-type plan below.
+    var po = (source.u_po_number + '').trim();
+    if (po && po != 'undefined') {
+        var pp = new GlideRecord('cost_plan');
+        pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
+        if (pp.next()) return pp.getUniqueValue();
+    }
+    if (!ct || ct == 'undefined' || !/^\d{4}-\d{2}$/.test(month)) return '';
     var name = ct + ' ' + month;
     var c = new GlideRecord('cost_plan');
     c.addQuery('task', p.getUniqueValue()); c.addQuery('name', name); c.setLimit(1); c.query();
@@ -66,6 +74,12 @@ answer = (function transformEntry(source) {
 
 // ---------- PART D: field map -> resource_type (cost type, by name) ----------
 answer = (function transformEntry(source) {
+    var po = (source.u_po_number + '').trim(), p = null;      // on a PO plan -> that plan's cost type (12-16)
+    ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
+    if (p && po && po != 'undefined') {
+        var pp = new GlideRecord('cost_plan'); pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
+        if (pp.next() && pp.getValue('resource_type')) return pp.getValue('resource_type');
+    }
     var t = new GlideRecord('resource_type_definition');
     return t.get('name', (source.u_cost_type + '').trim()) ? t.getUniqueValue() : '';
 })(source);
