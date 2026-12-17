@@ -5,6 +5,7 @@
 //   original amount = card hours x new rate, and its project copy (Base expense = original) the same.
 // Rules OFF for the line updates; then ONE roll-up per affected task (flip one line, as in expense_line_duplicates_fast.js)
 // so task and project Actual cost recompute. Run cost_plan_actuals_recompute.js afterwards for the cost plan figures.
+// A rate line with rate 0 is valid (BSMH: contractor / non-billable groups are listed at $0) -> the line becomes $0.
 // Run AFTER the duplicate cleanup.
 var DRY_RUN = true;                    // ✏️ false = update
 var PROJECTS = ['PRJ0010215'];         // ✏️ project numbers; [] = every Adaptive project
@@ -36,7 +37,7 @@ while (p.next()) {
         if (!hours || Math.abs(amt - hours * DEFAULT_RATE) > 0.01) { c.notDefault++; return; }
         var res = new TaskRateAPI(tc).getRateForTimecard(), rl = res && res.rateRangeArray && res.rateRangeArray[0] ? res.rateRangeArray[0] : {};
         var rate = parseFloat(rl.rate_func_currency) || 0;
-        if (!rl.rate_line || !rate || rate == DEFAULT_RATE) { c.stillDefault++; var w = tc.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
+        if (!rl.rate_line || rate == DEFAULT_RATE) { c.stillDefault++; var w = tc.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
         var newAmt = r2(hours * rate);
         c.repriced++; c.change += newAmt - amt;
         if (sample.length < 10) sample.push(proj + ' ' + tc.getDisplayValue('user') + ' ' + tc.getValue('week_starts_on') + ' ' + hours + ' h: ' + amt + ' -> ' + newAmt + ' (rate ' + rate + ')');
@@ -55,5 +56,5 @@ c.change = r2(c.change);
 gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(c) + (c.left ? ' -> run again' : ''));
 gs.print('Sample: ' + sample.join(' | '));
 var nr = Object.keys(noRate).sort(function (a, b) { return noRate[b] - noRate[a]; }).slice(0, 15);
-if (nr.length) gs.print('Still no rate (no group / no rate line): ' + nr.map(function (k) { return k + ': ' + noRate[k]; }).join(', '));
+if (nr.length) gs.print('Still no rate line (no group / group has no rate line): ' + nr.map(function (k) { return k + ': ' + noRate[k]; }).join(', '));
 gs.print('change = total change in labor actual cost (negative = cheaper than $50).');

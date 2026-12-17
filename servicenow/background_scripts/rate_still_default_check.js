@@ -2,7 +2,6 @@
 // For each card that expense_line_reprice.js counts as "stillDefault", prints what the rate engine sees:
 //   user (active?), week, resource assignment, its group, the rate line found (if any) and its rate.
 // Then a summary by group: "no rate line" = the group has no rate line for that date (Chad adds one);
-// "rate 0" = a rate line was found but its rate is 0 (e.g. RML0002242; Chad fixes or removes it);
 // "no group" = the card's assignment has no group (BSMH sets the group / primary resource group).
 var PROJECTS = ['PRJ0010215'];   // ✏️ project numbers
 var DEFAULT_RATE = 50;
@@ -26,7 +25,7 @@ while (p.next()) {
         if (!hours || Math.abs(byCard[cardId][0] - hours * DEFAULT_RATE) > 0.01) return;   // not at the default
         var res = new TaskRateAPI(tc).getRateForTimecard(), rl = res && res.rateRangeArray && res.rateRangeArray[0] ? res.rateRangeArray[0] : {};
         var rate = parseFloat(rl.rate_func_currency) || 0;
-        if (rl.rate_line && rate && rate != DEFAULT_RATE) return;                           // would be re-priced
+        if (rl.rate_line && rate != DEFAULT_RATE) return;                                   // would be re-priced (rate 0 = valid $0 group)
         total++;
         var grp = tc.resource_assignment.group.getDisplayValue() || '';
         var why = !tc.getValue('resource_assignment') ? 'no assignment linked' : !grp ? 'no group on assignment' : !rl.rate_line ? 'no rate line for group' : !rate ? 'rate line with rate 0' : 'rate line = 50';
