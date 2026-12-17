@@ -10,7 +10,7 @@ var PROJECT = 'PRJ0010360';   // ✏️ one project number; '' = every project w
 var SHOW = 10;                 // problems printed per check
 
 function n(v) { return Math.round((parseFloat(v) || 0) * 100) / 100; }
-var PROCESSED = (function () { var c = new GlideRecord('sys_choice'); c.addQuery('name', 'fm_expense_line'); c.addQuery('element', 'state');
+var UNUSED = (function () { var c = new GlideRecord('sys_choice'); c.addQuery('name', 'fm_expense_line'); c.addQuery('element', 'state');
     c.addQuery('label', 'Processed'); c.query(); return c.next() ? c.getValue('value') : 'processed'; })();
 var projects = [];
 var p = new GlideRecord('pm_project');
@@ -21,9 +21,11 @@ var c = { projects: 0, projectOk: 0, projectDiff: 0, tasks: 0, taskOk: 0, taskDi
           noCopy: 0, extraCopy: 0, copyAmountDiff: 0, amountNotHoursXRate: 0, defaultRate50: 0 };
 var probs = {};
 function prob(k, msg) { probs[k] = probs[k] || []; if (probs[k].length < SHOW) probs[k].push(msg); }
-function lineSum(taskId) {
-    var ga = new GlideAggregate('fm_expense_line'); ga.addQuery('task', taskId); ga.addQuery('state', PROCESSED);
-    ga.addAggregate('SUM', 'amount'); ga.query(); return ga.next() ? n(ga.getAggregate('SUM', 'amount')) : 0;
+function lineSum(taskId) {     // Processed lines on this task (state compared by its label - value differs per instance)
+    var l = new GlideRecord('fm_expense_line'); l.addQuery('task', taskId); l.query();
+    var sum = 0;
+    while (l.next()) if (l.getDisplayValue('state') == 'Processed') sum += parseFloat(l.getValue('amount')) || 0;
+    return n(sum);
 }
 projects.forEach(function (pj) {
     c.projects++;
@@ -37,13 +39,13 @@ projects.forEach(function (pj) {
     }
     var tc = new GlideRecord('time_card');
     tc.addEncodedQuery('task=' + pj.id + '^ORtask.ref_pm_project_task.top_task=' + pj.id);
-    tc.addQuery('state', 'processed');
     tc.query();
     while (tc.next()) {
+        if (tc.getDisplayValue('state') != 'Processed') continue;
         c.cards++;
         var o = new GlideRecord('fm_expense_line'); o.addQuery('time_card', tc.getUniqueValue()); o.addNullQuery('base_expense'); o.query();
         var originals = [];
-        while (o.next()) originals.push({ id: o.getUniqueValue(), num: o.getValue('number'), amt: n(o.getValue('amount')), rate: n(o.getValue('rate')), task: o.getValue('task') });
+        while (o.next()) if (n(o.getValue('amount')) != 0) originals.push({ id: o.getUniqueValue(), num: o.getValue('number'), amt: n(o.getValue('amount')), rate: n(o.getValue('rate')), task: o.getValue('task') });
         var label = tc.getDisplayValue('user') + ' ' + tc.task.number + ' ' + tc.getValue('week_starts_on');
         if (!originals.length) { c.noOriginal++; prob('noOriginal', label); continue; }
         if (originals.length > 1) { c.extraOriginal++; prob('extraOriginal', label + ' has ' + originals.length + ' originals: ' + originals.map(function (x) { return x.num + ' ' + x.amt; }).join(', ')); }
