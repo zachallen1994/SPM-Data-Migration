@@ -11,6 +11,8 @@ var DRY_RUN = true;            // ✏️ false = update
 var PROJECT = '';              // ✏️ one project: number or exact name; '' = every project with migrated invoice lines
 var LIMIT = 200;               // ✏️ cost plans to fix per run: test 5, then e.g. 2000; run again until "left: 0"
 var CREATOR_ID = 'ALLE0539';   // migration user
+var FORCE = false;             // ✏️ true = flip the invoice lines of EVERY plan, even plans that already match (when the
+                               //    PROJECT's Actual cost is missing the invoices although the plans are right)
 
 function choice(label) {
     var c = new GlideRecord('sys_choice');
@@ -51,7 +53,7 @@ else {
             other.addAggregate('SUM', 'amount'); other.query();
             var otherSum = other.next() ? (parseFloat(other.getAggregate('SUM', 'amount')) || 0) : 0;
             var expected = Math.round((sums[planId] + otherSum) * 100) / 100;
-            if (Math.abs(actual - expected) < 0.01) { c.alreadyOk++; return; }
+            if (!FORCE && Math.abs(actual - expected) < 0.01) { c.alreadyOk++; return; }
             if (c.fixed + c.wouldFix + c.stillWrong >= LIMIT) { c.left++; return; }
             if (DRY_RUN) { c.wouldFix++; if (c.wouldFix <= 15) gs.print('would fix | ' + p.task.number + ' | ' + p.getValue('name') + ' | actual ' + actual + ' -> ' + expected); return; }
             var l = new GlideRecord('fm_expense_line');
