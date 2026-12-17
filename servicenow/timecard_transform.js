@@ -74,6 +74,8 @@ answer = (function transformEntry(source) {
         var v = value(label);
         if (!v) return;
         tc.get(tc.getUniqueValue());
+        var st = tc.getDisplayValue('state');      // Submitted may auto-approve + process: never set Approved again (12-17)
+        if (st == 'Approved' || st == 'Processed') return;
         tc.setValue('state', v);
         tc.update();
     });

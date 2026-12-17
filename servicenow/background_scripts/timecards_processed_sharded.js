@@ -33,7 +33,11 @@ else {
         n++;
         if (DRY_RUN) continue;
         var id = tc.getUniqueValue(), c = new GlideRecord('time_card');
-        steps.forEach(function (v) { c.get(id); c.setValue('state', v); c.update(); });
+        // 12-17: Submitted can auto-approve AND process the card in the same save (approval not required). Setting
+        // Approved afterwards fired "Process time card" (State changes to Approved) a SECOND time -> duplicate
+        // expense lines. So stop as soon as the card is Approved / Processed.
+        steps.forEach(function (v) { c.get(id); var st = c.getDisplayValue('state'); if (st == 'Approved' || st == 'Processed') return;
+            c.setValue('state', v); c.update(); });
         c.get(id); var s = c.getDisplayValue('state'); end[s] = (end[s] || 0) + 1;
     }
     var sec = Math.round((new Date().getTime() - start) / 1000);
