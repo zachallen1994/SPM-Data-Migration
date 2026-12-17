@@ -31,17 +31,30 @@ projects.forEach(function (pj) {
     c.projects++;
     var s = lineSum(pj.id);
     if (Math.abs(s - pj.actual) < 0.02) c.projectOk++; else { c.projectDiff++; prob('projectDiff', pj.num + ' actual ' + pj.actual + ' vs lines on project ' + s); }
+    // tasks: actual cost rolls up from child tasks, so compare with lines on the task AND all its descendants
+    var tasks = {}, ids = [];
     var t = new GlideRecord('pm_project_task'); t.addQuery('top_task', pj.id); t.query();
-    while (t.next()) {
-        c.tasks++;
-        var ts = lineSum(t.getUniqueValue()), ta = n(t.getValue('work_cost'));
-        if (Math.abs(ts - ta) < 0.02) c.taskOk++; else { c.taskDiff++; prob('taskDiff', t.getValue('number') + ' actual ' + ta + ' vs lines ' + ts); }
+    while (t.next()) { tasks[t.getUniqueValue()] = { num: t.getValue('number'), parent: t.getValue('parent'), actual: n(t.getValue('work_cost')), own: 0, rolled: 0 }; ids.push(t.getUniqueValue()); }
+    var copies = 0, originalsOnTasks = 0;
+    var l = new GlideRecord('fm_expense_line'); l.addQuery('task', 'IN', ids.concat([pj.id]).join(',')); l.query();
+    while (l.next()) {
+        if (l.getDisplayValue('state') != 'Processed') continue;
+        var amt = parseFloat(l.getValue('amount')) || 0;
+        if (tasks[l.getValue('task')]) { tasks[l.getValue('task')].own += amt; if (!l.getValue('base_expense')) originalsOnTasks += amt; }
+        else if (l.getValue('base_expense')) copies += amt;
     }
-    var tc = new GlideRecord('time_card');
-    tc.addEncodedQuery('task=' + pj.id + '^ORtask.ref_pm_project_task.top_task=' + pj.id);
-    tc.query();
+    ids.forEach(function (id) {            // add each task's own lines to itself and every ancestor
+        var cur = id, guard = 0;
+        while (cur && tasks[cur] && guard++ < 50) { tasks[cur].rolled += tasks[id].own; cur = tasks[cur].parent; }
+    });
+    ids.forEach(function (id) {
+        var x = tasks[id]; c.tasks++;
+        if (Math.abs(n(x.rolled) - x.actual) < 0.02) c.taskOk++; else { c.taskDiff++; prob('taskDiff', x.num + ' actual ' + x.actual + ' vs lines (incl. sub-tasks) ' + n(x.rolled)); }
+    });
+    gs.print(pj.num + ': originals on tasks ' + n(originalsOnTasks) + ' | copies on project ' + n(copies) + (Math.abs(originalsOnTasks - copies) < 0.02 ? ' | MATCH' : ' | DIFFERENT'));
+    var tc = new GlideRecord('time_card'); tc.addQuery('task', 'IN', ids.concat([pj.id]).join(',')); tc.query();
     while (tc.next()) {
-        if (tc.getDisplayValue('state') != 'Processed') continue;
+        if (tc.getDisplayValue('state') != 'Processed') { c.cardsNotProcessed = (c.cardsNotProcessed || 0) + 1; continue; }
         c.cards++;
         var o = new GlideRecord('fm_expense_line'); o.addQuery('time_card', tc.getUniqueValue()); o.addNullQuery('base_expense'); o.query();
         var originals = [];
