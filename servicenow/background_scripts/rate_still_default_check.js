@@ -1,8 +1,9 @@
 // Background Script (READ-ONLY): WHY are cards still priced at the $50 default after the re-price?
 // For each card that expense_line_reprice.js counts as "stillDefault", prints what the rate engine sees:
 //   user (active?), week, resource assignment, its group, the rate line found (if any) and its rate.
-// Then a summary by group: "no rate line" = the group has no rate line for that date (Chad adds one);
-// "no group" = the card's assignment has no group (BSMH sets the group / primary resource group).
+// Then a summary: "no rate line found" = no rate line matches the person's group for that date (Chad adds one, or
+// BSMH sets the person's group). Note: the engine may take the group from the resource plan, not the assignment, so
+// "group" below can show (empty) while the engine still used one - the reason column is what counts.
 var PROJECTS = ['PRJ0010215'];   // ✏️ project numbers
 var DEFAULT_RATE = 50;
 var MAX_LINES = 60;              // ✏️ detail lines to print
@@ -28,7 +29,7 @@ while (p.next()) {
         if (rl.rate_line && rate != DEFAULT_RATE) return;                                   // would be re-priced (rate 0 = valid $0 group)
         total++;
         var grp = tc.resource_assignment.group.getDisplayValue() || '';
-        var why = !tc.getValue('resource_assignment') ? 'no assignment linked' : !grp ? 'no group on assignment' : !rl.rate_line ? 'no rate line for group' : !rate ? 'rate line with rate 0' : 'rate line = 50';
+        var why = !tc.getValue('resource_assignment') ? 'no assignment linked' : !rl.rate_line ? 'no rate line found' : 'rate line = 50';
         var k = (grp || '(no group)') + ' -> ' + why;
         summary[k] = (summary[k] || 0) + 1;
         if (printed++ < MAX_LINES) gs.print(tc.getDisplayValue('user') + (tc.user.active == true ? '' : ' (INACTIVE user)') +
