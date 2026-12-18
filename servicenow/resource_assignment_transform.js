@@ -141,3 +141,11 @@ answer = (function transformEntry(source) {
 (function runTransformScript(source, map, log, target) {
     if ((source.getValue('u_project_correlation_id') || '').indexOf('ADAPTIVE:/Task/') == 0) ignore = true;
 })(source, map, log, target);
+
+// ---------- PART K: onBefore, Order 60 - INSERT ONLY (catch-up reloads, PROD 12-18) ----------
+// Creates only the MISSING assignments; an existing assignment (coalesce match) is left exactly as it is - its effort
+// was corrected by fix scripts 5 / 6, people may have edited it, and assignments with actuals refuse changes anyway.
+// Add for a catch-up transform; set Active = false afterwards if normal updates are wanted again.
+(function runTransformScript(source, map, log, target) {
+    if (action == 'update') ignore = true;
+})(source, map, log, target);
