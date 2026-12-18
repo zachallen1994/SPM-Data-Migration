@@ -11,6 +11,8 @@
 var DRY_RUN = true;                   // ✏️ false = change data
 var PROJECTS = ['PRJ0010215'];        // ✏️ project numbers; [] = every Adaptive project (use SHARD / MAX_PROJECTS)
 var SHARD = '';                       // ✏️ with PROJECTS = []: '0-3', '4-7', '8-b', 'c-f' (project sys_id) for parallel runs
+var TASK_ROLLUPS = true;              // ✏️ false = recalc only the PROJECT Actual cost (1 roll-up per project, much faster);
+                                      //    task-level actuals stay as they are until a later run with true
 var MAX_PROJECTS = 50;                // ✏️ projects per run when PROJECTS = []; run again (done projects find 0 duplicates)
 
 function choice(label) {
@@ -67,8 +69,10 @@ for (var i = 0; i < projects.length; i++) {
         done[l.getValue('task')] = true;
         return true;
     }
-    Object.keys(plans).forEach(function (id) { if (flipOne('cost_plan', id)) rp++; });
-    Object.keys(tasks).forEach(function (id) { if (!done[id] && flipOne('task', id)) rt++; });
+    if (TASK_ROLLUPS) {
+        Object.keys(plans).forEach(function (id) { if (flipOne('cost_plan', id)) rp++; });
+        Object.keys(tasks).forEach(function (id) { if (!done[id] && flipOne('task', id)) rt++; });
+    } else if (flipOne('task', pj.id)) rt++;          // one line on the project itself -> project Actual cost only
     total.duplicates += dups.length; total.copies += copies; total.amount += amount; total.recalcPlans += rp; total.recalcTasks += rt;
     gs.print(pj.num + ': duplicates ' + dups.length + ' | copies ' + copies + ' | amount ' + Math.round(amount * 100) / 100 +
         ' | roll-ups: plans ' + rp + ', tasks ' + rt + ' | ' + Math.round((new Date().getTime() - start) / 1000) + ' s so far');
