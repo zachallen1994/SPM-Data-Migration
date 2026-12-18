@@ -21,3 +21,15 @@
    for later checks, e.g. the go-live Resources load.
 10. **Coalesce values must fit the target field.** Invoice short descriptions were built to 160 characters but the
     field holds 80; the stored (cut) value never matched again, so every re-run inserted a duplicate line.
+11. **Fix resource assignment effort BEFORE linking time cards.** Once a card is linked, the assignment has actuals and
+    the rule "Validate Resource Assignment on actuals" refuses effort changes ("Cannot update as there are actuals").
+    PROD 12-17: cards were linked first, so part of the Work -> TPA correction (fix script 5) was refused.
+12. **Adaptive "Work" is task scheduling, not a project plan.** Work = number of tasks x full time x task dates
+    (REL26002: 2,232 h for nearly everyone = 3 tasks at 100%). Loading it fills people's capacity, and the
+    availability rule then refuses their real assignments elsewhere ("... is not available"). Use Total Project
+    Assignment only; blank = no project-level plan.
+13. **Order of the labor / cost fixes (dependencies):** schedules -> assignment effort (Work -> TPA, restore 0s) ->
+    reload missing assignments -> link time cards -> rate lines dated back -> POs then invoices -> duplicates,
+    re-price and cost plan totals (project_cost_fix.js) LAST, because it recomputes totals from everything above.
+14. **Foreground fix scripts stop after ~5 minutes** ("maximum execution time exceeded"); work done so far is kept.
+    Use "Proceed in Background" for anything that updates more than a few hundred records.
