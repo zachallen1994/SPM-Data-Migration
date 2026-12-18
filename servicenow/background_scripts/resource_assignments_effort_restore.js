@@ -5,7 +5,7 @@
 // were created only for users with role pps_resource - people without that role (e.g. Kristen Hicks) still got 0.
 //
 // Source: the staging rows of the PROJECT-LEVEL resources load (import set ISET below, table u_import_adaptive_resources).
-// Per row: hours = Total Assignment, else Work (same as transform PART G). Assignment = the row's target record, else
+// Per row: hours = Total Project Assignment only (no Work fallback - same as transform PART G since 12-15). Assignment = the row's target record, else
 // the assignment on the same project for the same user (same user lookup as transform PART B).
 //   effort > 0 already      -> left alone (counts as ok; manual changes after go-live are kept)
 //   effort 0 / empty        -> (ADD_RM_SCHEDULE) person gets the RM schedule record if missing, then effort = hours.
@@ -62,8 +62,8 @@ while (r.next()) {
     if (PROJECT && p.getValue('number') != PROJECT) continue;
     c.rows++;
     var who = r.getValue('u_resource_name') + ' on ' + p.getValue('number');
-    var hrs = parseFloat(r.getValue('u_total_assignment'));
-    if (isNaN(hrs) || hrs <= 0) hrs = parseFloat(r.getValue('u_work'));
+    var hrs = parseFloat(r.getValue('u_total_assignment'));   // Adaptive "Total Project Assignment" ONLY - never Work
+                                                             // (BSMH 12-15; transform PART G has no Work fallback either)
     var a = new GlideRecord(RA), found = false, tgt = r.getValue('sys_target_sys_id');
     if (tgt) found = a.get(tgt);
     var rowUser = userOf(r);
