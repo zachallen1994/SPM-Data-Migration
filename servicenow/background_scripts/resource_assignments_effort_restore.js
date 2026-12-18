@@ -50,7 +50,7 @@ var hasRms = {};
 var h = new GlideRecord('user_has_schedule'); h.addQuery('context', 'resource_management'); h.query();
 while (h.next()) hasRms[h.getValue('user')] = true;
 
-var c = { rows: 0, taskRowsSkipped: 0, ok: 0, wouldRestore: 0, restored: 0, stillZero: 0, noAssignment: 0, noUser: 0, adaptiveZero: 0, rmScheduleAdded: 0, wouldAddRmSchedule: 0, left: 0 };
+var c = { targetMismatch: 0, rows: 0, taskRowsSkipped: 0, ok: 0, wouldRestore: 0, restored: 0, stillZero: 0, noAssignment: 0, noUser: 0, adaptiveZero: 0, rmScheduleAdded: 0, wouldAddRmSchedule: 0, left: 0 };
 var still = [], missing = {}, missingPeople = [], zero = [];
 var r = new GlideRecord(STAGING);
 r.addQuery('sys_import_set.number', ISET);
@@ -66,7 +66,12 @@ while (r.next()) {
     if (isNaN(hrs) || hrs <= 0) hrs = parseFloat(r.getValue('u_work'));
     var a = new GlideRecord(RA), found = false, tgt = r.getValue('sys_target_sys_id');
     if (tgt) found = a.get(tgt);
-    var uid = found ? a.getValue('user_resource') : userOf(r);
+    var rowUser = userOf(r);
+    // Guard (DEV 12-18, REL26002): several staging rows ("Not Assigned", Jesse Burkart, Amanda Keller) pointed at the SAME
+    // assignment RA0041858 -> the first row's hours (2232 h of "Not Assigned") would land on someone else's assignment.
+    // Use the row's target only when it belongs to the row's person; otherwise look the assignment up by person.
+    if (found && (!rowUser || a.getValue('user_resource') != rowUser)) { found = false; c.targetMismatch++; }
+    var uid = found ? a.getValue('user_resource') : rowUser;
     if (!found) {
         if (!uid) { c.noUser++; continue; }
         a = new GlideRecord(RA); a.addQuery('task', p.getUniqueValue()); a.addQuery('user_resource', uid); a.setLimit(1); a.query(); found = a.next();
