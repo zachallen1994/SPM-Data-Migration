@@ -8,16 +8,18 @@
 //   - name does not contain "Resource_" and does not start with "System generated"  -> never a labor / default plan
 //   - NO expense line points to it (any state)   -> never takes an invoice or labor line with it
 //   - the project has at least one PO plan        -> only where the POs are already loaded
+//   - Created by AND Updated by = the migration user (ALLE0539) -> a plan a person created or edited is NEVER deleted
 // A plan that still has lines is KEPT and listed (e.g. an invoice without a PO sits on its "<cost type> <yyyy-MM>" plan).
 // Scope: the existing property x_mig.adaptive.scope (same as the Adaptive loads): project numbers / names separated by
 // ";" -> only those; "all" or empty -> every Adaptive project. Business rules ON (planned cost recalculates).
 // Project Funding (Total Budget) is not touched.
 var DRY_RUN = true;   // ✏️ false = delete
+var CREATOR_ID = 'ALLE0539';   // migration user
 
 var SCOPE = (gs.getProperty('x_mig.adaptive.scope', '') + '').trim();
 var ONLY = (!SCOPE || /^all$/i.test(SCOPE) || /^latest$/i.test(SCOPE)) ? [] : SCOPE.split(/\s*;\s*/).filter(function (x) { return x; });
 gs.print('Scope: ' + (ONLY.length ? ONLY.join('; ') : 'all Adaptive projects') + (DRY_RUN ? ' | DRY RUN' : ''));
-var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, wouldDelete: 0, keptHasLines: 0, plannedRemoved: 0 }, kept = [], noPO = [];
+var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, wouldDelete: 0, keptHasLines: 0, keptEditedByPeople: 0, plannedRemoved: 0 }, kept = [], edited = [], noPO = [];
 ['pm_project', 'dmn_demand'].forEach(function (t) {
     var p = new GlideRecord(t); p.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:'); p.orderBy('number'); p.query();
     while (p.next()) {
@@ -31,6 +33,8 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
         cp.query();
         while (cp.next()) {
             c.plansChecked++;
+            if (cp.getValue('sys_created_by') != CREATOR_ID || cp.getValue('sys_updated_by') != CREATOR_ID) {
+                c.keptEditedByPeople++; if (edited.length < 50) edited.push(p.getValue('number') + ' ' + cp.getValue('name') + ' (updated by ' + cp.getValue('sys_updated_by') + ')'); continue; }
             var l = new GlideRecord('fm_expense_line'); l.addQuery('cost_plan', cp.getUniqueValue()); l.setLimit(1); l.query();
             if (l.hasNext()) { c.keptHasLines++; if (kept.length < 30) kept.push(p.getValue('number') + ' ' + cp.getValue('name')); continue; }
             c.plannedRemoved += parseFloat(cp.getValue('planned_cost')) || 0;
@@ -43,4 +47,5 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
 c.plannedRemoved = Math.round(c.plannedRemoved * 100) / 100;
 gs.print(JSON.stringify(c));
 gs.print('Kept - still has expense lines (first 30): ' + (kept.join(' | ') || '(none)'));
+gs.print('Kept - created or edited by a person (first 50): ' + (edited.join(' | ') || '(none)'));
 gs.print('Skipped - no PO plans loaded yet (first 30): ' + (noPO.join(', ') || '(none)'));
