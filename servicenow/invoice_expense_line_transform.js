@@ -44,11 +44,16 @@ answer = (function transformEntry(source) {
     if (!p) return '';
     // 12-16 (BSMH): PO = cost plan. The invoice goes on the plan of ITS PO (cost_plan.u_po_number = the invoice's
     // Related PO; po_cost_plan_transform.js loads them - run POs first). No PO plan -> the cost-type plan below.
-    var po = ((source.u_po_number + '').match(/\d{6,}/) || [(source.u_po_number + '').trim()])[0];   // the PO number = first run of 6+ digits ("PO# 91040006345 - Enterprise Rx ..." -> 91040006345)
-    if (po && po != 'undefined') {
-        var pp = new GlideRecord('cost_plan');
-        pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
-        if (pp.next()) return pp.getUniqueValue();
+    // Match order: the PO value as is; then its number (first run of 6+ digits) exactly; then a plan whose PO Number
+    // CONTAINS that number. Adaptive PO values seen: "35000003709", "PO# 91040006345 - Enterprise Rx ...".
+    var raw = (source.u_po_number + '').trim(), num = (raw.match(/\d{6,}/) || [''])[0];
+    if (raw && raw != 'undefined') {
+        var tries = [['=', raw]]; if (num) { tries.push(['=', num]); tries.push(['CONTAINS', num]); }
+        for (var i = 0; i < tries.length; i++) {
+            var pp = new GlideRecord('cost_plan');
+            pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', tries[i][0], tries[i][1]); pp.setLimit(1); pp.query();
+            if (pp.next()) return pp.getUniqueValue();
+        }
     }
     if (!ct || ct == 'undefined' || !/^\d{4}-\d{2}$/.test(month)) return '';
     var name = ct + ' ' + month;
@@ -74,11 +79,14 @@ answer = (function transformEntry(source) {
 
 // ---------- PART D: field map -> resource_type (cost type, by name) ----------
 answer = (function transformEntry(source) {
-    var po = ((source.u_po_number + '').match(/\d{6,}/) || [(source.u_po_number + '').trim()])[0], p = null;      // on a PO plan -> that plan's cost type (12-16)
+    var raw = (source.u_po_number + '').trim(), num = (raw.match(/\d{6,}/) || [''])[0], p = null;   // same PO match as PART C
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
-    if (p && po && po != 'undefined') {
-        var pp = new GlideRecord('cost_plan'); pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
-        if (pp.next() && pp.getValue('resource_type')) return pp.getValue('resource_type');
+    if (p && raw && raw != 'undefined') {
+        var tries = [['=', raw]]; if (num) { tries.push(['=', num]); tries.push(['CONTAINS', num]); }
+        for (var i = 0; i < tries.length; i++) {
+            var pp = new GlideRecord('cost_plan'); pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', tries[i][0], tries[i][1]); pp.setLimit(1); pp.query();
+            if (pp.next() && pp.getValue('resource_type')) return pp.getValue('resource_type');
+        }
     }
     var t = new GlideRecord('resource_type_definition');
     return t.get('name', (source.u_cost_type + '').trim()) ? t.getUniqueValue() : '';
