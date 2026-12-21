@@ -27,6 +27,9 @@ invoices 0 inserted, moved onto PO plans; 6 invoices left on a cost-type plan (t
 type in Adaptive). Fix script 3: 65 projects with POs, 531 old plans deleted, 7 kept (still have lines).
 Decision (BSMH 12-21): the 310 projects WITHOUT POs in Adaptive KEEP their migrated budget-line cost plans.
 Invoice field maps cost_plan / resource_type must be the 12-21 version (PO match: as is, number, contains number).
+PO data source loads $0 POs; PO map PART F keeps a $0 PO only when an invoice uses it (12-21).
+DEV final 12-21: 4 invoices left on cost-type plans, all expected (PO PENDING, PO 1234 test project, travel
+reimbursement, PO 91180000722 has no category in Adaptive - BSMH to set it, then reload POs + invoices + fix script 3).
 
 ## Fix B - Labor at the rate model instead of the $50 default
 1. Rate lines (DATA - not in any update set): in PROD Rate Lines list, filter the rate models Chad confirms
