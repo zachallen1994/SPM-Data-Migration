@@ -65,7 +65,16 @@ answer = (function transformEntry(source) {
     var p = null;
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
     if (!p) { ignore = true; return; }                                             // project not migrated
-    if (!parseFloat(source.u_amount)) { ignore = true; return; }
+    // $0 PO: keep it ONLY when an invoice uses it (BSMH 12-21: every invoice on its PO plan; e.g. Boeing PRJ0010232
+    // PO 35150014662 = $0 in Adaptive, invoice INV 0001 $778.26). Invoices = staging rows of the Adaptive Invoices load.
+    if (!parseFloat(source.u_amount)) {
+        var num = ((source.u_po_number + '').match(/\d{6,}/) || [(source.u_po_number + '').trim()])[0];
+        var inv = new GlideRecord('u_adaptive_invoices');
+        inv.addQuery('u_project_correlation_id', source.u_project_correlation_id + ''); inv.addQuery('u_po_number', 'CONTAINS', num);
+        inv.setLimit(1); inv.query();
+        if (!num || !inv.hasNext()) { ignore = true; return; }
+        log.info('PO ' + source.u_po_number + ' on ' + p.getValue('number') + ': $0 PO kept - an invoice uses it');
+    }
     var name = (source.u_cost_type + '').trim(), t = new GlideRecord('resource_type_definition');
     if (!t.get('name', name) && !(COST_TYPE_ALIASES[name] && t.get('name', COST_TYPE_ALIASES[name]))) {
         log.warn('PO ' + source.u_po_number + ' on ' + p.getValue('number') + ': no ServiceNow cost type "' + name + '" - skipped (' + source.u_amount + ')');
