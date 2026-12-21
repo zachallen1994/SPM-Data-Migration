@@ -11,6 +11,7 @@ The invoice lines already in PROD are KEPT and re-pointed (DEV: created 12-15, u
    - Table u_adaptive_pos, data source "Adaptive POs - API", transform map "Import Adaptive POs"
    - Transform map "Import Adaptive Invoices" (PARTS B, C, D) and its data source (CATEGORY_FIELD)
    - Budget Lines map: cost_plan_transform.js PART F with CREATE_COST_PLANS = false
+   - Fix scripts 3, 7, 9, 10 (all in servicenow/fix_scripts/)
    - Fix script 3 "Delete old budget cost plans" (servicenow/fix_scripts/prod_3_delete_old_budget_cost_plans.js)
    Check after commit: PO map coalesce = task + PO Number; u_adaptive_pos column lengths.
 2. One project first: system property x_mig.adaptive.scope = Sawmill's PRJ number.
@@ -27,13 +28,14 @@ The invoice lines already in PROD are KEPT and re-pointed (DEV: created 12-15, u
    Nothing re-prices by itself; safe any time before step 3.
 2. Duplicate time card expense lines (prerequisite: the re-price skips cards that still have 2 lines):
    Fix script 7 (servicenow/fix_scripts/prod_7_expense_line_duplicates.js): DRY_RUN false, PROJECTS [], SHARD '',
-   TASK_ROLLUPS false, Proceed in Background. Status: CHECK whether it already ran.
+   TASK_ROLLUPS false, Proceed in Background. Status: NOT run in PROD (12-21) - BSMH team runs it.
 3. Re-price migrated labor still at $50 (proven on Sawmill in DEV: 221 cards -> $49, 39 -> $0 non-billable).
-   TO PREPARE: PROD fix script version (no background scripts in PROD).
+   Fix script 9 (servicenow/fix_scripts/prod_9_expense_line_reprice.js): DRY_RUN true, then false. Background.
 4. Open question (TO CHECK in DEV): resource assignment planned cost was also calculated at $50 - does it
    recalculate after step 1, or does each assignment need "Recalculate Resource Cost"?
 
 ## Last - once, after Fix A and Fix B
 Cost plan totals and monthly breakdowns are running sums; moving invoices (A) and re-pricing (B) make them drift.
-Recompute once at the end (cost_plan_actuals_recompute.js, proven on Sawmill). TO PREPARE: PROD fix script version.
+Recompute once at the end: fix script 10 (servicenow/fix_scripts/prod_10_cost_plan_actuals_recompute.js),
+DRY_RUN true, then false. Background.
 Project Actual cost is correct throughout (it sums the lines).
