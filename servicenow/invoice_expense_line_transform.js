@@ -44,7 +44,7 @@ answer = (function transformEntry(source) {
     if (!p) return '';
     // 12-16 (BSMH): PO = cost plan. The invoice goes on the plan of ITS PO (cost_plan.u_po_number = the invoice's
     // Related PO; po_cost_plan_transform.js loads them - run POs first). No PO plan -> the cost-type plan below.
-    var po = (source.u_po_number + '').trim();
+    var po = (source.u_po_number + '').replace(/^\s*PO\s*#?\s*/i, '').trim();   // Adaptive sometimes stores "PO# 91040006345"
     if (po && po != 'undefined') {
         var pp = new GlideRecord('cost_plan');
         pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
@@ -74,7 +74,7 @@ answer = (function transformEntry(source) {
 
 // ---------- PART D: field map -> resource_type (cost type, by name) ----------
 answer = (function transformEntry(source) {
-    var po = (source.u_po_number + '').trim(), p = null;      // on a PO plan -> that plan's cost type (12-16)
+    var po = (source.u_po_number + '').replace(/^\s*PO\s*#?\s*/i, '').trim(), p = null;      // on a PO plan -> that plan's cost type (12-16)
     ['pm_project', 'dmn_demand'].forEach(function (t) { var g = new GlideRecord(t); if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g; });
     if (p && po && po != 'undefined') {
         var pp = new GlideRecord('cost_plan'); pp.addQuery('task', p.getUniqueValue()); pp.addQuery('u_po_number', po); pp.setLimit(1); pp.query();
