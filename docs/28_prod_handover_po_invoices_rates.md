@@ -22,6 +22,12 @@ The invoice lines already in PROD are KEPT and re-pointed (DEV: created 12-15, u
    d. Check: Cost Plans = PO plans + Resource_Internal_* ; each invoice line on its PO plan; Actual cost unchanged.
 3. All projects: scope = all; repeat 2a-2c the same day (until fix script 3 runs, Planned cost counts old + PO plans).
 
+DEV result 12-21 (all projects): POs 413 inserted (42 errors = existing PO plans with invoices, already correct);
+invoices 0 inserted, moved onto PO plans; 6 invoices left on a cost-type plan (their PO was not created - no cost
+type in Adaptive). Fix script 3: 65 projects with POs, 531 old plans deleted, 7 kept (still have lines).
+Decision (BSMH 12-21): the 310 projects WITHOUT POs in Adaptive KEEP their migrated budget-line cost plans.
+Invoice field maps cost_plan / resource_type must be the 12-21 version (PO match: as is, number, contains number).
+
 ## Fix B - Labor at the rate model instead of the $50 default
 1. Rate lines (DATA - not in any update set): in PROD Rate Lines list, filter the rate models Chad confirms
    (BSMH, COV, CRH, NCH, UVA, WMH, HCPH ...). Check no group has two lines. Update All -> Start date = 01-01-2020.
