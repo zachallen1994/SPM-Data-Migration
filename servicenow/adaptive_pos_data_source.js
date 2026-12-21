@@ -88,7 +88,7 @@
             (page.entities || []).forEach(function (e) {
                 if (last(e[TYPE_FIELD]).toLowerCase() != TYPE_PO.toLowerCase()) { other++; return; }
                 var amount = AMOUNT_FIELDS.reduce(function (s, f) { return s + money(e[f]); }, 0);
-                if (!amount) { zero++; return; }
+                if (!amount) zero++;      // $0 POs are LOADED; the transform (PART F) keeps them only when an invoice uses them
                 var date = String(val(DATE_FIELD ? e[DATE_FIELD] : '')).substring(0, 10);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { noDate++; date = String(val(e.CreatedOn)).substring(0, 10); }   // no received date -> PO created on
                 var ct = e[COST_TYPE_FIELD] && e[COST_TYPE_FIELD].Name ? String(e[COST_TYPE_FIELD].Name).trim() : '';
