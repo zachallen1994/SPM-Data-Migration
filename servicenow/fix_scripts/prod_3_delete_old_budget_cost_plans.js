@@ -8,7 +8,8 @@
 //   - name does not contain "Resource_" and does not start with "System generated"  -> never a labor / default plan
 //   - NO expense line points to it (any state)   -> never takes an invoice or labor line with it
 //   - the project has at least one PO plan        -> only where the POs are already loaded
-//   - Created by AND Updated by = the migration user (ALLE0539) -> a plan a person created or edited is NEVER deleted
+//   - Created by = the migration user (ALLE0539) -> a plan a PERSON created is never deleted. Plans the migration
+//     created are deleted even if people edited them since (BSMH confirmed 12-21: POs replace them).
 // A plan that still has lines is KEPT and listed (e.g. an invoice without a PO sits on its "<cost type> <yyyy-MM>" plan).
 // Scope: the existing property x_mig.adaptive.scope (same as the Adaptive loads): project numbers / names separated by
 // ";" -> only those; "all" or empty -> every Adaptive project. Business rules ON (planned cost recalculates).
@@ -33,7 +34,7 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
         cp.query();
         while (cp.next()) {
             c.plansChecked++;
-            if (cp.getValue('sys_created_by') != CREATOR_ID || cp.getValue('sys_updated_by') != CREATOR_ID) {
+            if (cp.getValue('sys_created_by') != CREATOR_ID) {
                 c.keptEditedByPeople++; if (edited.length < 50) edited.push(p.getValue('number') + ' ' + cp.getValue('name') + ' (updated by ' + cp.getValue('sys_updated_by') + ')'); continue; }
             var l = new GlideRecord('fm_expense_line'); l.addQuery('cost_plan', cp.getUniqueValue()); l.setLimit(1); l.query();
             if (l.hasNext()) { c.keptHasLines++; if (kept.length < 30) kept.push(p.getValue('number') + ' ' + cp.getValue('name')); continue; }
@@ -47,5 +48,5 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
 c.plannedRemoved = Math.round(c.plannedRemoved * 100) / 100;
 gs.print(JSON.stringify(c));
 gs.print('Kept - still has expense lines (first 30): ' + (kept.join(' | ') || '(none)'));
-gs.print('Kept - created or edited by a person (first 50): ' + (edited.join(' | ') || '(none)'));
+gs.print('Kept - created by a person (first 50): ' + (edited.join(' | ') || '(none)'));
 gs.print('Skipped - no PO plans loaded yet (first 30): ' + (noPO.join(', ') || '(none)'));
