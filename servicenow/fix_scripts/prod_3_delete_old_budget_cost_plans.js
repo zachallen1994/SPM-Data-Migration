@@ -8,6 +8,7 @@
 //   - name does not contain "Resource_" and does not start with "System generated"  -> never a labor / default plan
 //   - NO expense line points to it (any state)   -> never takes an invoice or labor line with it
 //   - the project has at least one PO plan        -> only where the POs are already loaded
+//   - a PO plan of the SAME cost type exists       -> lines without a PO (e.g. Contingency Capex) keep their plans (12-30)
 //   - Created by = the migration user (ALLE0539) -> a plan a PERSON created is never deleted. Plans the migration
 //     created are deleted even if people edited them since (BSMH confirmed 12-21: POs replace them).
 // A plan that still has lines is KEPT and listed (e.g. an invoice without a PO sits on its "<cost type> <yyyy-MM>" plan).
@@ -36,6 +37,10 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
             c.plansChecked++;
             if (cp.getValue('sys_created_by') != CREATOR_ID) {
                 c.keptEditedByPeople++; if (edited.length < 50) edited.push(p.getValue('number') + ' ' + cp.getValue('name') + ' (updated by ' + cp.getValue('sys_updated_by') + ')'); continue; }
+            // 12-30: keep budget-line plans of cost types WITHOUT a PO on this project (they are the plan for that line)
+            var sameType = new GlideRecord('cost_plan'); sameType.addQuery('task', p.getUniqueValue()); sameType.addNotNullQuery('u_po_number');
+            sameType.addQuery('resource_type', cp.getValue('resource_type')); sameType.setLimit(1); sameType.query();
+            if (!sameType.hasNext()) { c.keptNoPoForCostType = (c.keptNoPoForCostType || 0) + 1; continue; }
             var l = new GlideRecord('fm_expense_line'); l.addQuery('cost_plan', cp.getUniqueValue()); l.setLimit(1); l.query();
             if (l.hasNext()) { c.keptHasLines++; if (kept.length < 30) kept.push(p.getValue('number') + ' ' + cp.getValue('name')); continue; }
             c.plannedRemoved += parseFloat(cp.getValue('planned_cost')) || 0;

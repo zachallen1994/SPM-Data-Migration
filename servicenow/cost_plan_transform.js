@@ -64,11 +64,11 @@ answer = (function transformEntry(source) {
 
 // ---------- PART F: onBefore - skip what cannot be a cost plan ----------
 (function runTransformScript(source, map, log, target) {
-    // 12-16 (BSMH): cost plans = Adaptive POs (po_cost_plan_transform.js). Budget lines no longer become cost plans;
-    // they still build the Project Funding records (Total Budget) in the onComplete script (project_funding_transform.js),
-    // which reads the import set rows itself, so ignoring every row here keeps the budget and creates no cost plan.
-    var CREATE_COST_PLANS = false;                         // ✏️ true = old behaviour (budget line -> cost plan per month)
-    if (!CREATE_COST_PLANS) { ignore = true; return; }
+    // 12-30 (BSMH): every Adaptive Financial Planning line is a cost plan, planned = its BUDGET. A line whose cost type
+    // has PO cost plans on the project is represented by those POs (po_cost_plan_transform.js) -> skipped here.
+    // Lines without a PO (e.g. Contingency Capex) -> one cost plan per month, cost type of the same name.
+    // The Project Funding records (Total Budget) are still built by the onComplete script (project_funding_transform.js).
+    var CREATE_COST_PLANS = true;                          // ✏️ false = no budget-line cost plans at all
     var p = null;                                          // the migrated project OR demand
     ['pm_project', 'dmn_demand'].forEach(function (t) {
         var g = new GlideRecord(t);
@@ -82,6 +82,10 @@ answer = (function transformEntry(source) {
     var t = new GlideRecord('resource_type_definition');
     if (!t.get('name', name) && !(COST_TYPE_ALIASES[name] && t.get('name', COST_TYPE_ALIASES[name]))) {
         log.warn('No ServiceNow cost type "' + source.u_cost_type + '" - budget line skipped (' + source.u_budget + ', ' + source.u_month + ')');
-        ignore = true;
+        ignore = true; return;
     }
+    var po = new GlideRecord('cost_plan');                 // POs of this cost type on the project -> the POs are the plan
+    po.addQuery('task', p.getUniqueValue()); po.addQuery('resource_type', t.getUniqueValue()); po.addNotNullQuery('u_po_number');
+    po.setLimit(1); po.query();
+    if (po.hasNext()) ignore = true;
 })(source, map, log, target);
