@@ -10,7 +10,7 @@ answer = (function transformEntry(source) {
     // HCPH = Hamilton County and Hampton Roads (the rate model is named "HCPH" in ServiceNow).
     var ALIASES = {
         'covenant (ghc)': 'COV', 'uva(ghc)': 'UVA', 'wyandot(ghc)': 'WMH', 'nationwide': 'NCH',
-        'rsfh': 'RFSH', 'bsmh': 'BSMH', 'chesapeake(ghc)': 'CRH', 'hampton roads': 'HCPH'
+        'rsfh': 'RSFH', 'bsmh': 'BSMH', 'chesapeake(ghc)': 'CRH', 'hampton roads': 'HCPH'
     };
     var DEFAULT = 'BSMH';      // no rate card in Adaptive -> BSMH (BA); '' = leave blank
 
