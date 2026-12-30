@@ -65,3 +65,12 @@ Order (per instance): budget-lines map + data source + invoice map + fix script 
 inactive -> Delete Job: project_funding, Created by = ALLE0539 AND Updated by = ALLE0539 AND Task.Correlation ID
 starts with ADAPTIVE -> POs load+transform -> Budget Lines load+transform -> Invoices load+transform ->
 Delete Old Cost Plans (dry run, real) -> at the very end fix script 10 (cost plan actuals).
+
+## 12-30 Rate model from the Adaptive rate card (all instances)
+The staging column is labelled "Rate Model"; the data source looked for "Rate Card", so the rate card was never loaded
+and every migrated project got the default BSMH. Fixed: projects data source MAP 'Rate Model': 'RateCard.Name';
+rate_model field map reads u_rate_model; alias RSFH (was "RFSH").
+Correct existing projects: Projects data source "Load All Records" (NO transform), then fix script 12
+(prod_12_rate_model_rsfh.js) DRY_RUN true -> false. DEV 12-30: 55 corrected (RSFH 31, COV 12, CRH 7, UVA 2, WMH 1,
+NCH 1, HCPH 1), 193 already right, 19 without a staging row (not in the current Adaptive load - left as is).
+Run BEFORE the re-price (fix script 9): pricing uses the project's rate model.
