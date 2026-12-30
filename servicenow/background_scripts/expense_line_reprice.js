@@ -1,4 +1,5 @@
-// Fix / Background Script (CHANGES DATA - DRY_RUN first): re-price migrated labor that was charged the $50 default.
+// Fix / Background Script (CHANGES DATA - DRY_RUN first): re-price migrated labor to the rate the rate model returns NOW (12-30: not only $50 lines -
+// projects whose rate model was wrong (BSMH instead of RSFH, COV...) were charged BSMH's rate, e.g. $49 instead of $80).
 // Needs: rate lines that cover the card's dates (rate model start dates moved back) and the card linked to its resource
 // assignment. Rate = what the rate model returns for the card now (TaskRateAPI, same call as time card processing).
 // Per card with exactly ONE non-zero Processed original line (Base expense empty) charged at the default:
@@ -22,7 +23,7 @@ var c = { cards: 0, repriced: 0, stillDefault: 0, notDefault: 0, skippedMulti: 0
 while (p.next()) {
     var tasks = {}, proj = p.getValue('number');
     var o = new GlideRecord('fm_expense_line');
-    o.addQuery('time_card.top_task', p.getUniqueValue()); o.addNotNullQuery('time_card'); o.addNullQuery('base_expense'); o.addQuery('state', PROCESSED);
+    o.addQuery('time_card.top_task', p.getUniqueValue()); o.addNotNullQuery('time_card'); o.addNullQuery('base_expense'); o.addQuery('state', PROCESSED); o.addQuery('sys_created_by', 'ALLE0539');
     o.orderBy('time_card'); o.query();
     var byCard = {};
     while (o.next()) { var a = parseFloat(o.getValue('amount')) || 0; if (!a) continue;
@@ -34,10 +35,11 @@ while (p.next()) {
         var tc = new GlideRecord('time_card'); tc.get(cardId);
         var line = new GlideRecord('fm_expense_line'); line.get(byCard[cardId][0]);
         var hours = parseFloat(tc.getValue('total')) || 0, amt = parseFloat(line.getValue('amount')) || 0;
-        if (!hours || Math.abs(amt - hours * DEFAULT_RATE) > 0.01) { c.notDefault++; return; }
+        if (!hours) { c.notDefault++; return; }
         var res = new TaskRateAPI(tc).getRateForTimecard(), rl = res && res.rateRangeArray && res.rateRangeArray[0] ? res.rateRangeArray[0] : {};
         var rate = parseFloat(rl.rate_func_currency) || 0;
-        if (!rl.rate_line || rate == DEFAULT_RATE) { c.stillDefault++; var w = tc.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
+        if (rl.rate_line && Math.abs(amt - hours * rate) < 0.01) { c.notDefault++; return; }   // already at the rate model's rate
+        if (!rl.rate_line) { c.stillDefault++; var w = tc.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
         var newAmt = r2(hours * rate);
         c.repriced++; c.change += newAmt - amt;
         if (sample.length < 10) sample.push(proj + ' ' + tc.getDisplayValue('user') + ' ' + tc.getValue('week_starts_on') + ' ' + hours + ' h: ' + amt + ' -> ' + newAmt + ' (rate ' + rate + ')');

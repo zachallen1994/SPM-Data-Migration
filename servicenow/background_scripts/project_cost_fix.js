@@ -98,11 +98,12 @@ for (var i = 0; i < projects.length; i++) {
         var card = new GlideRecord('time_card'); if (!card.get(cardId)) return;
         var line = new GlideRecord('fm_expense_line'); if (!line.get(byCard[cardId][0])) return;
         var hours = parseFloat(card.getValue('total')) || 0, amt = parseFloat(line.getValue('amount')) || 0;
-        if (!hours || Math.abs(amt - hours * DEFAULT_RATE) > 0.01) return;
+        if (!hours) return;
         if (linkTo[cardId]) card.setValue('resource_assignment', linkTo[cardId]);   // dry run: link in memory only
         var res = new TaskRateAPI(card).getRateForTimecard(), rl = res && res.rateRangeArray && res.rateRangeArray[0] ? res.rateRangeArray[0] : {};
         var rate = parseFloat(rl.rate_func_currency) || 0;
-        if (!rl.rate_line || rate == DEFAULT_RATE) { s.still++; var w = pj.num + ' ' + card.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
+        if (rl.rate_line && Math.abs(amt - hours * rate) < 0.01) return;      // already at the rate model's rate
+        if (!rl.rate_line) { s.still++; var w = pj.num + ' ' + card.getDisplayValue('user'); noRate[w] = (noRate[w] || 0) + 1; return; }
         var newAmt = r2(hours * rate);
         s.repriced++; s.change += newAmt - amt; touch(line);
         if (DRY_RUN) return;
