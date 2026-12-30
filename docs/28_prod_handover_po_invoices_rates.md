@@ -48,3 +48,20 @@ Cost plan totals and monthly breakdowns are running sums; moving invoices (A) an
 Recompute once at the end: fix script 10 (servicenow/fix_scripts/prod_10_cost_plan_actuals_recompute.js),
 DRY_RUN true, then false. Background.
 Project Actual cost is correct throughout (it sums the lines).
+
+## 12-30 model change (BSMH): every Adaptive Financial Planning line is budgeted AND planned
+Proven in DEV on Change Healthcare Cardiology (PRJ0010337): Budget 371,549.99 = Planned 371,549.99 = Adaptive.
+- Cost plans: a line WITH POs = its PO plans (PO transform); a line WITHOUT POs = one plan named as in Adaptive
+  (e.g. "Contingency Capex"), planned = the line's total budget, dates = fiscal months of its first/last budget month
+  (cost_plan_transform.js PARTS B, E (FIELD start/end), F, G). A plan a PM changed (updated by someone else) is left.
+- Budget column per cost type = Investment budgets (sn_invst_pln_invst_budget), one record per line per month from
+  Adaptive (investment_budget_transform.js, onComplete Order 200). The amount is an FX currency field: the script
+  creates its fx_currency2_instance. A cost type that already has budget records is skipped (PM entered it).
+- Project Funding onComplete (project_funding_transform.js) is TURNED OFF: Total Budget = Project Funding +
+  Investment budgets, so both would double the budget. Existing migration Project Funding records are deleted.
+- Budget data source loads each Adaptive month once (each month came in twice).
+- Invoices without a PO go on the line's plan ("<cost type>", no month).
+Order (per instance): budget-lines map + data source + invoice map + fix script 3 updated -> funding onComplete
+inactive -> Delete Job: project_funding, Created by = ALLE0539 AND Updated by = ALLE0539 AND Task.Correlation ID
+starts with ADAPTIVE -> POs load+transform -> Budget Lines load+transform -> Invoices load+transform ->
+Delete Old Cost Plans (dry run, real) -> at the very end fix script 10 (cost plan actuals).
