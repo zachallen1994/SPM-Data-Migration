@@ -64,7 +64,8 @@ Proven in DEV on Change Healthcare Cardiology (PRJ0010337): Budget 371,549.99 = 
 Order (per instance): budget-lines map + data source + invoice map + fix script 3 updated -> funding onComplete
 inactive -> Delete Job: project_funding, Created by = ALLE0539 AND Updated by = ALLE0539 AND Task.Correlation ID
 starts with ADAPTIVE -> POs load+transform -> Budget Lines load+transform -> Invoices load+transform ->
-Delete Old Cost Plans (dry run, real) -> at the very end fix script 10 (cost plan actuals).
+fix script 13 (invoice_lines_rollup: flips each moved invoice line Pending -> Processed so its PO / line plan gets the
+actual - DEV 12-30 confirmed by hand on PRJ0010115) -> Delete Old Cost Plans (dry run, real) -> at the very end fix script 10 (cost plan actuals).
 
 ## 12-30 Rate model from the Adaptive rate card (all instances)
 The staging column is labelled "Rate Model"; the data source looked for "Rate Card", so the rate card was never loaded
