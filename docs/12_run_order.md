@@ -30,7 +30,7 @@ Batch run: set `batch` = 1/7 and `scope` = latest, run steps 2-7, then batch = 2
 | 3 | Adaptive Tasks (related template, ENTITY = Task) | Import Adaptive Project Tasks Transform Map | pm_project_task |
 | 4 | Adaptive Resources - API | Resources - Tasks, Resources - Projects, Resources - Assignments | task / project team, resource assignments |
 | 5 | Adaptive Issues, Adaptive Risks, Adaptive Lessons Learned, Adaptive Status History (any order) | each one's own map | issue, risk, u_lessons_learned, project_status |
-| 6 | Adaptive Budget Lines - API | Import Adaptive Budget Lines (100) **and** Import Adaptive Actuals (200) | cost_plan, fm_expense_line |
+| 6 | Adaptive Budget Lines - API | Import Adaptive Budget Lines only (12-30: do NOT run Import Adaptive Actuals - double counts invoices / time cards) | cost_plan, investment budgets |
 | 7 | Adaptive Time Cards - API | Import Adaptive Time Cards | time_card |
 | 7a | Fix Script `timecards_set_processed.js` | (none) | cards Submitted → Approved, so hours roll up |
 | 8 | Fix Script `attachments_fix_script.js` (last) | (none) | files on every migrated record |

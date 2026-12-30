@@ -2,7 +2,11 @@
 // Transform Map "Import Adaptive POs": source u_adaptive_pos (data source adaptive_pos_data_source.js) -> cost_plan,
 // Run business rules ON. Field maps:
 //   1. Use source script, Target task,                 Coalesce = true -> PART A
-//   2. Source u_po_number -> Target u_po_number,       Coalesce = true  (custom field "PO Number" on cost_plan)
+//   2. Use source script, Target u_po_number,          Coalesce = true -> PART G  (custom field "PO Number" on cost_plan)
+//      12-30: was a direct map. PO Number holds 35 characters; longer Adaptive values ("PO# 60100156458 - Zones IT
+//      Equipment (Monitors ...)") were stored cut, never matched the full value again -> one NEW plan per load
+//      (Lorain 26082-35074-LOR: 5 copies). PART G cuts the value to the field length so a re-load updates the plan.
+//      Existing copies: fix_scripts/prod_14_duplicate_po_cost_plans.js
 //   3. Use source script, Target name                                 -> PART B   e.g. "PO 63150016081 - Vendor Services Capex"
 //   4. Use source script, Target resource_type (Cost type)            -> PART C
 //   5. Use source script, Target currency                             -> PART D
@@ -12,7 +16,7 @@
 //   9. Use source script, Target quantity   -> answer = 1;
 //  10. Use source script, Target recurring  -> answer = false;
 // Transform script: onBefore (Order 100) -> PART F
-// Coalesce = project + PO number: a re-run updates the same plan (PO numbers are short - no cut values).
+// Coalesce = project + PO number (cut to the field length, PART G): a re-run updates the same plan.
 // Load POs BEFORE invoices: invoice_expense_line_transform.js PART C puts each invoice on the plan of its PO.
 
 // ---------- PART A: field map -> task (the migrated project or demand) ----------
@@ -85,3 +89,11 @@ answer = (function transformEntry(source) {
         ignore = true;
     }
 })(source, map, log, target);
+
+// ---------- PART G: field map -> u_po_number (Coalesce = true), cut to the field's real length ----------
+answer = (function transformEntry(source) {
+    var max = 35;
+    try { max = new GlideRecord('cost_plan').getElement('u_po_number').getED().getLength() || 35; } catch (e) { }
+    var v = (source.u_po_number + '').trim();
+    return (v == 'undefined' || v == 'null' ? '' : v).substring(0, max);
+})(source);

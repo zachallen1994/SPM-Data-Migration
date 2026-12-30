@@ -63,9 +63,22 @@ Proven in DEV on Change Healthcare Cardiology (PRJ0010337): Budget 371,549.99 = 
 - Invoices without a PO go on the line's plan ("<cost type>", no month).
 Order (per instance): budget-lines map + data source + invoice map + fix script 3 updated -> funding onComplete
 inactive -> Delete Job: project_funding, Created by = ALLE0539 AND Updated by = ALLE0539 AND Task.Correlation ID
-starts with ADAPTIVE -> POs load+transform -> Budget Lines load+transform -> Invoices load+transform ->
+starts with ADAPTIVE -> POs load+transform -> fix script 14 (duplicate PO plans, dry run, real) -> Budget Lines load+transform -> Invoices load+transform ->
 fix script 13 (invoice_lines_rollup: flips each moved invoice line Pending -> Processed so its PO / line plan gets the
 actual - DEV 12-30 confirmed by hand on PRJ0010115) -> Delete Old Cost Plans (dry run, real) -> at the very end fix script 10 (cost plan actuals).
+
+- Budget Lines: run ONLY the "Import Adaptive Budget Lines" map. Do NOT run "Import Adaptive Actuals" (old model: it
+  adds monthly "Adaptive actual:" lines that double count invoices / time cards).
+
+## 12-30 Duplicate PO cost plans (all instances)
+PO Number (cost_plan.u_po_number) holds 35 characters. Longer Adaptive PO values were stored cut and never matched on
+the next load, so every POs load added another plan (DEV Lorain 26082-35074-LOR: PO 60100156458 x5, PO 60100157034 x5;
+Planned overstated 20,281.60; actuals fine - each invoice is on one copy). Fix:
+- PO transform field map u_po_number -> "Use source script" PART G of po_cost_plan_transform.js (cuts to the field
+  length), Coalesce stays true.
+- Fix script 14 (prod_14_duplicate_po_cost_plans.js): per project + PO Number keeps the copy with expense lines (else
+  the oldest) and deletes the other copies that have no lines and were created by ALLE0539. DRY_RUN true -> false.
+  Run right after the POs load.
 
 ## 12-30 Rate model from the Adaptive rate card (all instances)
 The staging column is labelled "Rate Model"; the data source looked for "Rate Card", so the rate card was never loaded
