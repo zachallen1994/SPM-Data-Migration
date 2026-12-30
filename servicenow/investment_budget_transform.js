@@ -8,7 +8,7 @@
 //     load did) - BSMH 12-30: a filled budget is left as it is. To reload a line: delete its records first.
 //   - else one record per month with a budget: amount = Adaptive's budget of that month (re-plan months can be negative,
 //     kept so the line total matches Adaptive), fiscal_period = that fiscal month, cost type + expense type of the line.
-// DEV 12-30: setValue('amount', 'USD;n') left the amount EMPTY -> set through the field's display value.
+// DEV 12-30: setting the amount directly left it EMPTY -> its fx_currency2_instance record is created here.
 // Business rules ON. Fields confirmed in DEV: amount (currency2), expense_type (capex/opex), resource_type,
 // investment (-> sn_invst_pln_invst_investment), fiscal_period (month).
 (function runTransformScript(source, map, log, target) {
@@ -77,14 +77,22 @@
                 var n = new GlideRecord('sn_invst_pln_invst_budget'); n.initialize();
                 n.setValue('investment', inv); n.setValue('resource_type', type); n.setValue('expense_type', exp);
                 n.setValue('fiscal_period', fp);
-                var amt = String(Math.round(lines[corr][ct][m] * 100) / 100);
-                n.amount.setDisplayValue('USD;' + amt);        // currency2 (fx) field: set via its display value
+                var amt = Math.round(lines[corr][ct][m] * 100) / 100;
                 var id = n.insert();
                 if (!id) return;
                 c.created++;
+                // The amount is an FX currency field: it points to an fx_currency2_instance record (DEV 12-30, from a
+                // budget typed in the workspace: amount, currency, reference_amount, reference_currency, table, field,
+                // parent_record). Scripts setting the value directly left it empty, so the record is built the same way.
+                var fx = new GlideRecord('fx_currency2_instance'); fx.initialize();
+                fx.setValue('amount', amt); fx.setValue('currency', 'USD');
+                fx.setValue('reference_amount', amt); fx.setValue('reference_currency', 'USD');
+                fx.setValue('table', 'sn_invst_pln_invst_budget'); fx.setValue('field', 'amount'); fx.setValue('parent_record', id);
+                var fxId = fx.insert();
+                var bud = new GlideRecord('sn_invst_pln_invst_budget');
+                if (fxId && bud.get(id)) { bud.setValue('amount', fxId); bud.update(); }
                 var chk = new GlideRecord('sn_invst_pln_invst_budget'); chk.get(id);
-                if (!chk.getValue('amount')) { chk.amount.setDisplayValue(amt); chk.update(); }   // fallback: session currency
-                chk.get(id); if (!chk.getValue('amount')) { c.amountEmpty = (c.amountEmpty || 0) + 1; }
+                if (!chk.getValue('amount')) c.amountEmpty = (c.amountEmpty || 0) + 1;
             });
         });
     });
