@@ -1,47 +1,53 @@
-// FIX SCRIPT 12 - set rate model RSFH on migrated projects whose Adaptive rate card is RSFH.
-// Why: the projects transform mapped the Adaptive rate card "RSFH" to a rate model named "RFSH" (typo, fixed 12-30).
-// No rate model has that name, so those projects were loaded with an EMPTY rate model -> labor priced at the $50
-// default. Which projects are RSFH: the rate card on the project's staging row (u_import_adaptive_projects, newest
-// row per project); when no staging row is left (import sets are cleaned up after a few days), the project NAME
-// contains "-RSFH " (Adaptive naming "26071-35522-RSFH ...").
-// Changes ONLY an EMPTY rate model. A project that has another rate model (e.g. set by hand) is listed, not changed.
-// Construction projects keep "Construction" (transform rule) - they are skipped.
-// Every change is logged: System Log "MIGFIX-RATEMODEL <project> -> RSFH". Proceed in Background.
+// FIX SCRIPT 12 - set each migrated project's rate model from its ADAPTIVE RATE CARD (same rules as the projects
+// transform, reference_by_name_field_map.js, with the 12-30 fix "RSFH" -> RSFH instead of the typo "RFSH").
+// The typo left every RSFH project with an EMPTY rate model. This script reads the rate card from the projects staging
+// table (u_import_adaptive_projects, newest row per project) and applies the transform's mapping:
+//   Project Type Construction -> Construction | rate card via the alias list | no rate card -> BSMH (BA default).
+// Changes ONLY projects whose rate model is EMPTY. A project whose rate model differs from what Adaptive says is listed,
+// not changed (it may have been set by hand). A project with no staging row is listed: run "Load All Records" on the
+// Adaptive Projects data source (NO transform) to refill the staging rows, then run this again.
+// Every change is logged: System Log "MIGFIX-RATEMODEL <project> -> <model>". Proceed in Background.
 var DRY_RUN = true;            // ✏️ false = update
 var STAGING = 'u_import_adaptive_projects';
+var ALIASES = { 'covenant (ghc)': 'COV', 'uva(ghc)': 'UVA', 'wyandot(ghc)': 'WMH', 'nationwide': 'NCH',
+                'rsfh': 'RSFH', 'bsmh': 'BSMH', 'chesapeake(ghc)': 'CRH', 'hampton roads': 'HCPH' };   // same as the transform
+var DEFAULT = 'BSMH', BY_PROJECT_TYPE = { 'construction': 'Construction' };
 
-var rsfh = new GlideRecord('rate_model');
-if (!rsfh.get('name', 'RSFH')) gs.print('STOP: no rate model named RSFH');
-else {
-    var cardOf = {};                                   // correlation ID -> newest rate card / project type in staging
-    var st = new GlideRecord(STAGING);
-    if (st.isValid() && st.isValidField('u_rate_card')) {
-        st.orderBy('sys_created_on'); st.query();
-        while (st.next()) cardOf[st.getValue('u_correlation_id')] = {
-            card: (st.getValue('u_rate_card') || '').trim().toLowerCase(),
-            type: st.isValidField('u_project_type') ? (st.getValue('u_project_type') || '').trim().toLowerCase() : '' };
-    }
-    var c = { checked: 0, rsfh: 0, set: 0, wouldSet: 0, alreadyRSFH: 0, otherModel: 0, byName: 0, construction: 0 }, other = [], sample = [];
-    var p = new GlideRecord('pm_project');
-    p.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:');
-    p.query();
-    while (p.next()) {
-        c.checked++;
-        var s = cardOf[p.getValue('correlation_id')], isRsfh;
-        if (s) { if (s.type == 'construction') { c.construction++; continue; } isRsfh = s.card == 'rsfh'; }
-        else { isRsfh = / ?-RSFH /i.test(' ' + (p.getValue('short_description') || '') + ' '); if (isRsfh) c.byName++; }
-        if (!isRsfh) continue;
-        c.rsfh++;
-        var cur = p.getValue('rate_model');
-        if (cur == rsfh.getUniqueValue()) { c.alreadyRSFH++; continue; }
-        if (cur) { c.otherModel++; if (other.length < 40) other.push(p.getValue('number') + ' (' + p.getDisplayValue('rate_model') + ')'); continue; }
-        if (sample.length < 15) sample.push(p.getValue('number') + ' ' + p.getValue('short_description'));
-        if (DRY_RUN) { c.wouldSet++; continue; }
-        p.setValue('rate_model', rsfh.getUniqueValue());
-        if (p.update()) { c.set++; gs.info('MIGFIX-RATEMODEL ' + p.getValue('number') + ' -> RSFH'); }
-    }
-    gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(c));
-    gs.print('Set (first 15): ' + (sample.join(' | ') || '(none)'));
-    gs.print('RSFH in Adaptive but another rate model in ServiceNow - not changed (first 40): ' + (other.join(', ') || '(none)'));
-    gs.print('byName = no staging row left; decided by "-RSFH " in the project name.');
+var models = {};
+function modelId(name) {
+    if (models.hasOwnProperty(name)) return models[name];
+    var m = new GlideRecord('rate_model'); m.addQuery('name', name); m.setLimit(1); m.query();
+    return (models[name] = m.next() ? m.getUniqueValue() : '');
 }
+var card = {};                                         // correlation ID -> { card, type } from the newest staging row
+var st = new GlideRecord(STAGING);
+st.orderBy('sys_created_on'); st.query();
+while (st.next()) card[st.getValue('u_correlation_id')] = {
+    card: (st.getValue('u_rate_card') || '').trim(),
+    type: st.isValidField('u_project_type') ? (st.getValue('u_project_type') || '').trim().toLowerCase() : '' };
+
+var c = { projects: 0, set: 0, wouldSet: 0, alreadyRight: 0, different: 0, noStagingRow: 0, noRateModel: 0 }, byModel = {}, diff = [], none = [], missing = {};
+var p = new GlideRecord('pm_project');
+p.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:');
+p.query();
+while (p.next()) {
+    c.projects++;
+    var s = card[p.getValue('correlation_id')];
+    if (!s) { c.noStagingRow++; if (none.length < 40) none.push(p.getValue('number')); continue; }
+    var v = BY_PROJECT_TYPE[s.type] || s.card;
+    if (!v || v == 'undefined' || v == 'null') v = DEFAULT;
+    var name = ALIASES[v.toLowerCase()] || v, id = modelId(name);
+    if (!id) { c.noRateModel++; missing[name] = (missing[name] || 0) + 1; continue; }
+    var cur = p.getValue('rate_model');
+    if (cur == id) { c.alreadyRight++; continue; }
+    if (cur) { c.different++; if (diff.length < 40) diff.push(p.getValue('number') + ' has ' + p.getDisplayValue('rate_model') + ', Adaptive says ' + name); continue; }
+    byModel[name] = (byModel[name] || 0) + 1;
+    if (DRY_RUN) { c.wouldSet++; continue; }
+    p.setValue('rate_model', id);
+    if (p.update()) { c.set++; gs.info('MIGFIX-RATEMODEL ' + p.getValue('number') + ' -> ' + name); }
+}
+gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(c));
+gs.print('Empty rate model filled, by model: ' + JSON.stringify(byModel));
+gs.print('Rate model differs from Adaptive - NOT changed (first 40): ' + (diff.join(' | ') || '(none)'));
+gs.print('No staging row - load Adaptive Projects (no transform), then run again (first 40): ' + (none.join(', ') || '(none)'));
+if (Object.keys(missing).length) gs.print('No ServiceNow rate model with this name: ' + JSON.stringify(missing));
