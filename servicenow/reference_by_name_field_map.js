@@ -3,7 +3,7 @@
 // In the field map: Use source script = true, Choice action = ignore. Target field = the reference field.
 // ✏️ Set the staging column, the referenced table and its name field (rate_card_check.js prints them):
 answer = (function transformEntry(source) {
-    var SOURCE_COLUMN = 'u_rate_card';
+    var SOURCE_COLUMN = source.isValidField('u_rate_card') ? 'u_rate_card' : 'u_rate_model';   // staging column labelled "Rate Model" (12-30)
     var TABLE = 'rate_model';  // pm_project.rate_model -> rate_model (rate_card_check.js in DEV)
     var NAME_FIELD = 'name';   // ✏️ the field holding names like "BSMH"
     // Adaptive rate card -> ServiceNow rate model (confirmed by the BA, DFCT0010737).

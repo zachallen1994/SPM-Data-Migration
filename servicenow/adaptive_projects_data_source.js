@@ -52,7 +52,7 @@
         'Project Pool':         'C_ProjectPool',            // Yes / No
         'Groups':               'C_Groups',                 // multi-pick list (C_WorkItemGroups), comma separated
         'Project Type':         'ProjectType',              // Construction -> always a project (demand_project_split.js)
-        'Rate Card':            'RateCard.Name'             // e.g. BSMH, Default Rate Card -> rate model (reference_by_name_field_map.js)
+        'Rate Model':           'RateCard.Name'             // 12-30: the staging column is labelled "Rate Model" (was 'Rate Card' -> never loaded). e.g. BSMH, Default Rate Card -> rate model (reference_by_name_field_map.js)
     };
 
     // Only these Adaptive Project Types (field ProjectType) are migrated. Values seen on active projects:
