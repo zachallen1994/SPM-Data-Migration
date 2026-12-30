@@ -1,12 +1,15 @@
-// Adaptive monthly budget lines -> cost_plan (one cost plan per line per month, so the monthly phasing matches Adaptive)
+// Adaptive Financial Planning lines -> cost_plan. 12-30 (BSMH): ONE cost plan per line, named as in Adaptive (the line's
+// cost type, e.g. "Contingency Capex"), planned = the line's total BUDGET, dates = fiscal months of its first and last
+// budget month. The staging rows are monthly, so every value below is computed over ALL rows of the same project + line
+// in the import set (every row gives the same answer; the first inserts, the rest find nothing to change).
 // Transform Map "Import Adaptive Budget Lines": u_import_adaptive_budget_lines -> cost_plan
 //   Field map: Use source script, Target field = task,          Coalesce = true -> PART A
 //   Field map: Use source script, Target field = name,          Coalesce = true -> PART B
 //   Field map: Use source script, Target field = resource_type  (Cost type)     -> PART C
 //   Field map: Use source script, Target field = currency                       -> PART D
-//   Field map: Use source script, Target field = start_fiscal_period            -> PART E
-//   Field map: Use source script, Target field = end_fiscal_period              -> PART E (same script)
-//   Field map: u_budget -> unit_cost (direct)          Total planned cost = unit cost x quantity
+//   Field map: Use source script, Target field = start_fiscal_period            -> PART E (FIELD = 'start')
+//   Field map: Use source script, Target field = end_fiscal_period              -> PART E (FIELD = 'end')
+//   Field map: Use source script, Target field = unit_cost                      -> PART G   (Total planned cost = unit cost x 1)
 //   Field map: quantity = 1, recurring = false (Use source script: answer = 1; / answer = false;)
 //   Transform Scripts: onBefore                                                 -> PART F
 // Target field names from the cost_plan dictionary: task, name, resource_type, currency, start_fiscal_period,
@@ -23,9 +26,9 @@ answer = (function transformEntry(source) {
     return p ? p.getUniqueValue() : '';
 })(source);
 
-// ---------- PART B: field map -> name, e.g. "Vendor Services Opex 2026-09" (fixed, so re-runs update) ----------
+// ---------- PART B: field map -> name = the Adaptive line name (its cost type), e.g. "Contingency Capex" ----------
 answer = (function transformEntry(source) {
-    return (source.u_cost_type + '').trim() + ' ' + (source.u_month + '').substring(0, 7);
+    return (source.u_cost_type + '').trim();
 })(source);
 
 // ---------- PART C: field map -> resource_type (cost type, same names in Adaptive and ServiceNow, or an alias) ----------
@@ -45,14 +48,23 @@ answer = (function transformEntry(source) {
     return c.get('code', (source.u_currency + '').trim() || 'USD') ? c.getUniqueValue() : '';
 })(source);
 
-// ---------- PART E: field maps -> start_fiscal_period AND end_fiscal_period (the fiscal month of u_month) ----------
-// fiscal_period field names (fiscal_type, fiscal_start_date_time, fiscal_end_date_time): confirm in the dictionary.
+// ---------- PART E: field maps -> start_fiscal_period (FIELD = 'start') / end_fiscal_period (FIELD = 'end') ----------
+// The fiscal month of the line's FIRST / LAST month with a budget (all rows of this project + line in the import set).
 answer = (function transformEntry(source) {
-    // the 15th of the month: fiscal periods are stored in UTC, so the 1st also falls inside the PREVIOUS month's period
-    // (e.g. February ends 2026-03-01 04:59 UTC) and the cost plan landed one month early (2026-03 -> FY26: M02)
-    var m = (source.u_month + '').substring(0, 7);
-    if (!/^\d{4}-\d{2}$/.test(m)) return '';
-    var day = m + '-15';
+    var FIELD = 'start';                 // ✏️ 'start' in the start_fiscal_period map, 'end' in the end_fiscal_period map
+    var r = new GlideRecord(source.getTableName());
+    r.addQuery('sys_import_set', source.getValue('sys_import_set'));
+    r.addQuery('u_project_correlation_id', source.getValue('u_project_correlation_id'));
+    r.addQuery('u_cost_type', source.getValue('u_cost_type'));
+    r.query();
+    var m = '';
+    while (r.next()) {
+        var mm = (r.getValue('u_month') || '').substring(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(mm) || !parseFloat(r.getValue('u_budget'))) continue;
+        if (!m || (FIELD == 'start' ? mm < m : mm > m)) m = mm;
+    }
+    if (!m) return '';
+    var day = m + '-15';                 // the 15th: fiscal periods are stored in UTC (the 1st can fall in the previous month)
     var f = new GlideRecord('fiscal_period');
     f.addQuery('fiscal_type', 'month');
     f.addQuery('fiscal_start_date_time', '<=', day + ' 23:59:59');
@@ -60,6 +72,18 @@ answer = (function transformEntry(source) {
     f.setLimit(1);
     f.query();
     return f.next() ? f.getUniqueValue() : '';
+})(source);
+
+// ---------- PART G: field map -> unit_cost = the line's total BUDGET (sum of its months; re-plan months can be negative) ----------
+answer = (function transformEntry(source) {
+    var r = new GlideRecord(source.getTableName());
+    r.addQuery('sys_import_set', source.getValue('sys_import_set'));
+    r.addQuery('u_project_correlation_id', source.getValue('u_project_correlation_id'));
+    r.addQuery('u_cost_type', source.getValue('u_cost_type'));
+    r.query();
+    var sum = 0;
+    while (r.next()) sum += parseFloat(r.getValue('u_budget')) || 0;
+    return Math.round(sum * 100) / 100;
 })(source);
 
 // ---------- PART F: onBefore - skip what cannot be a cost plan ----------
@@ -75,13 +99,26 @@ answer = (function transformEntry(source) {
         if (!p && g.get('correlation_id', source.u_project_correlation_id + '')) p = g;
     });
     if (!p) { ignore = true; return; }   // not migrated
-    // Adaptive re-plans show as negative months (e.g. -24,509.50): keep them, or the line totals come out too high.
-    if (!parseFloat(source.u_budget)) { ignore = true; return; }                                      // 0 budget (actual only)
+    // The line's total budget over all its months (re-plan months can be negative): 0 -> no cost plan.
+    var r = new GlideRecord(source.getTableName()), sum = 0;
+    r.addQuery('sys_import_set', source.getValue('sys_import_set'));
+    r.addQuery('u_project_correlation_id', source.getValue('u_project_correlation_id'));
+    r.addQuery('u_cost_type', source.getValue('u_cost_type'));
+    r.query();
+    while (r.next()) sum += parseFloat(r.getValue('u_budget')) || 0;
+    if (Math.abs(sum) < 0.005) { ignore = true; return; }
+    // A PM already changed this line's cost plan in ServiceNow -> leave it as it is (BSMH 12-30).
+    var ex = new GlideRecord('cost_plan');
+    ex.addQuery('task', p.getUniqueValue()); ex.addQuery('name', (source.u_cost_type + '').trim()); ex.setLimit(1); ex.query();
+    if (ex.next() && ex.getValue('sys_updated_by') != 'ALLE0539') {
+        log.info('Cost plan "' + ex.getValue('name') + '" on ' + p.getValue('number') + ' changed by ' + ex.getValue('sys_updated_by') + ' - left as is');
+        ignore = true; return;
+    }
     var COST_TYPE_ALIASES = {};          // ✏️ same list as in PART C
     var name = (source.u_cost_type + '').trim();
     var t = new GlideRecord('resource_type_definition');
     if (!t.get('name', name) && !(COST_TYPE_ALIASES[name] && t.get('name', COST_TYPE_ALIASES[name]))) {
-        log.warn('No ServiceNow cost type "' + source.u_cost_type + '" - budget line skipped (' + source.u_budget + ', ' + source.u_month + ')');
+        log.warn('No ServiceNow cost type "' + source.u_cost_type + '" - budget line skipped (' + p.getValue('number') + ')');
         ignore = true; return;
     }
     var po = new GlideRecord('cost_plan');                 // POs of this cost type on the project -> the POs are the plan

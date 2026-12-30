@@ -56,7 +56,7 @@ answer = (function transformEntry(source) {
         }
     }
     if (!ct || ct == 'undefined' || !/^\d{4}-\d{2}$/.test(month)) return '';
-    var name = ct + ' ' + month;
+    var name = ct;                                 // 12-30: the line's plan, named as in Adaptive (no month)
     var c = new GlideRecord('cost_plan');
     c.addQuery('task', p.getUniqueValue()); c.addQuery('name', name); c.setLimit(1); c.query();
     if (c.next()) return c.getUniqueValue();

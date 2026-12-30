@@ -7,8 +7,8 @@
 //   - PO Number (u_po_number) is empty          -> never a PO plan
 //   - name does not contain "Resource_" and does not start with "System generated"  -> never a labor / default plan
 //   - NO expense line points to it (any state)   -> never takes an invoice or labor line with it
-//   - the project has at least one PO plan        -> only where the POs are already loaded
-//   - a PO plan of the SAME cost type exists       -> lines without a PO (e.g. Contingency Capex) keep their plans (12-30)
+//   - it is REPLACED: a PO plan of the SAME cost type exists, or it is an old monthly plan "<line> yyyy-MM" and the
+//     line's own plan "<line>" exists (12-30: one plan per Adaptive line). Run AFTER the budget lines AND invoice loads.
 //   - Created by = the migration user (ALLE0539) -> a plan a PERSON created is never deleted. Plans the migration
 //     created are deleted even if people edited them since (BSMH confirmed 12-21: POs replace them).
 // A plan that still has lines is KEPT and listed (e.g. an invoice without a PO sits on its "<cost type> <yyyy-MM>" plan).
@@ -21,14 +21,12 @@ var CREATOR_ID = 'ALLE0539';   // migration user
 var SCOPE = (gs.getProperty('x_mig.adaptive.scope', '') + '').trim();
 var ONLY = (!SCOPE || /^all$/i.test(SCOPE) || /^latest$/i.test(SCOPE)) ? [] : SCOPE.split(/\s*;\s*/).filter(function (x) { return x; });
 gs.print('Scope: ' + (ONLY.length ? ONLY.join('; ') : 'all Adaptive projects') + (DRY_RUN ? ' | DRY RUN' : ''));
-var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, wouldDelete: 0, keptHasLines: 0, keptEditedByPeople: 0, plannedRemoved: 0 }, kept = [], edited = [], noPO = [];
+var c = { projects: 0, keptNoReplacement: 0, plansChecked: 0, deleted: 0, wouldDelete: 0, keptHasLines: 0, keptEditedByPeople: 0, plannedRemoved: 0 }, kept = [], edited = [], noPO = [];
 ['pm_project', 'dmn_demand'].forEach(function (t) {
     var p = new GlideRecord(t); p.addQuery('correlation_id', 'STARTSWITH', 'ADAPTIVE:'); p.orderBy('number'); p.query();
     while (p.next()) {
         if (ONLY.length && ONLY.indexOf(p.getValue('number')) < 0 && ONLY.indexOf(p.getValue('short_description')) < 0) continue;
         c.projects++;
-        var po = new GlideRecord('cost_plan'); po.addQuery('task', p.getUniqueValue()); po.addNotNullQuery('u_po_number'); po.setLimit(1); po.query();
-        if (!po.hasNext()) { c.projectsWithoutPOs++; if (noPO.length < 30) noPO.push(p.getValue('number')); continue; }
         var cp = new GlideRecord('cost_plan');
         cp.addQuery('task', p.getUniqueValue()); cp.addNullQuery('u_po_number');
         cp.addQuery('name', 'DOES NOT CONTAIN', 'Resource_'); cp.addQuery('name', 'NOT LIKE', 'System generated%');
@@ -36,16 +34,19 @@ var c = { projects: 0, projectsWithoutPOs: 0, plansChecked: 0, deleted: 0, would
         while (cp.next()) {
             c.plansChecked++;
             if (cp.getValue('sys_created_by') != CREATOR_ID) {
-                c.keptEditedByPeople++; if (edited.length < 50) edited.push(p.getValue('number') + ' ' + cp.getValue('name') + ' (updated by ' + cp.getValue('sys_updated_by') + ')'); continue; }
-            // 12-30: keep budget-line plans of cost types WITHOUT a PO on this project (they are the plan for that line)
-            var sameType = new GlideRecord('cost_plan'); sameType.addQuery('task', p.getUniqueValue()); sameType.addNotNullQuery('u_po_number');
-            sameType.addQuery('resource_type', cp.getValue('resource_type')); sameType.setLimit(1); sameType.query();
-            if (!sameType.hasNext()) { c.keptNoPoForCostType = (c.keptNoPoForCostType || 0) + 1; continue; }
+                c.keptEditedByPeople++; if (edited.length < 50) edited.push(p.getValue('number') + ' ' + cp.getValue('name') + ' (created by ' + cp.getValue('sys_created_by') + ')'); continue; }
+            // Replaced when: (a) a PO plan of the SAME cost type exists (the POs are that line's plans), or
+            // (b) it is an old monthly plan "<line> yyyy-MM" and the line's own plan "<line>" exists (12-30 naming).
+            var po = new GlideRecord('cost_plan'); po.addQuery('task', p.getUniqueValue()); po.addNotNullQuery('u_po_number');
+            po.addQuery('resource_type', cp.getValue('resource_type')); po.setLimit(1); po.query();
+            var mm = (cp.getValue('name') || '').match(/^(.+) \d{4}-\d{2}$/), line = false;
+            if (mm) { var ln = new GlideRecord('cost_plan'); ln.addQuery('task', p.getUniqueValue()); ln.addQuery('name', mm[1]); ln.setLimit(1); ln.query(); line = ln.hasNext(); }
+            if (!po.hasNext() && !line) { c.keptNoReplacement++; if (noPO.length < 30) noPO.push(p.getValue('number') + ' ' + cp.getValue('name')); continue; }
             var l = new GlideRecord('fm_expense_line'); l.addQuery('cost_plan', cp.getUniqueValue()); l.setLimit(1); l.query();
             if (l.hasNext()) { c.keptHasLines++; if (kept.length < 30) kept.push(p.getValue('number') + ' ' + cp.getValue('name')); continue; }
-            c.plannedRemoved += parseFloat(cp.getValue('planned_cost')) || 0;
+            c.plannedRemoved += parseFloat(cp.getValue('cost_default_currency') || cp.getValue('unit_cost')) || 0;
             if (DRY_RUN) { c.wouldDelete++; continue; }
-            gs.info('MIGFIX-PLAN deleted ' + cp.getUniqueValue() + ' ' + p.getValue('number') + ' ' + cp.getValue('name') + ' planned ' + cp.getValue('planned_cost'));
+            gs.info('MIGFIX-PLAN deleted ' + cp.getUniqueValue() + ' ' + p.getValue('number') + ' ' + cp.getValue('name') + ' unit cost ' + cp.getValue('unit_cost'));
             if (cp.deleteRecord()) c.deleted++;
         }
     }
@@ -54,4 +55,4 @@ c.plannedRemoved = Math.round(c.plannedRemoved * 100) / 100;
 gs.print(JSON.stringify(c));
 gs.print('Kept - still has expense lines (first 30): ' + (kept.join(' | ') || '(none)'));
 gs.print('Kept - created by a person (first 50): ' + (edited.join(' | ') || '(none)'));
-gs.print('Skipped - no PO plans loaded yet (first 30): ' + (noPO.join(', ') || '(none)'));
+gs.print('Kept - nothing replaces it yet: no PO of its cost type, no line plan of its name (first 30): ' + (noPO.join(' | ') || '(none)'));
