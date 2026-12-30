@@ -49,7 +49,9 @@
     var r = new GlideRecord(map.source_table + '');
     r.addQuery('sys_import_set', import_set.sys_id + '');
     r.query();
+    var seenRow = {};                                          // each Adaptive month once (rows can repeat)
     while (r.next()) {
+        var key = r.getValue('u_correlation_id'); if (key && seenRow[key]) continue; seenRow[key] = true;
         var corr = r.getValue('u_project_correlation_id'), ct = s(r.getValue('u_cost_type')), m = (r.getValue('u_month') || '').substring(0, 7);
         var b = parseFloat(r.getValue('u_budget')) || 0;
         if (!corr || !ct || !b) continue;

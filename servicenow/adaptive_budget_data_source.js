@@ -81,6 +81,10 @@
     function money(m) { return m && m.value !== undefined ? parseFloat(m.value) || 0 : 0; }
     function last(ref) { return ref && ref.id ? decodeURIComponent(String(ref.id).split('/').slice(2).join('/')) : ''; }
 
+    // 12-30 DEV: every month came in TWICE (same correlation ID) - a project listed twice (e.g. its demand carries the
+    // same correlation ID). Load each project and each monthly record once.
+    projects = projects.filter(function (x, i, a) { return a.indexOf(x) == i; });
+    var seenMonth = {};
     var lines = 0, count = 0, empty = 0;
     try {
         for (var i = 0; i < projects.length; i += 20) {
@@ -91,6 +95,7 @@
                 query('SELECT Date, FiscalMonth, ' + BUDGET_FIELD + ', ' + ACTUAL_FIELD +
                       " FROM NonLaborResourceTimePhase WHERE RelatedLink = '" + line.id + "'")
                 .forEach(function (m) {
+                    if (seenMonth[m.id]) return; seenMonth[m.id] = true;
                     var budget = money(m[BUDGET_FIELD]), actual = money(m[ACTUAL_FIELD]);
                     if (!budget && !actual) { empty++; return; }
                     var row = {};

@@ -82,7 +82,8 @@ answer = (function transformEntry(source) {
     r.addQuery('u_cost_type', source.getValue('u_cost_type'));
     r.query();
     var sum = 0;
-    while (r.next()) sum += parseFloat(r.getValue('u_budget')) || 0;
+    var seen = {};
+    while (r.next()) { var k = r.getValue('u_correlation_id'); if (k && seen[k]) continue; seen[k] = true; sum += parseFloat(r.getValue('u_budget')) || 0; }
     return Math.round(sum * 100) / 100;
 })(source);
 
@@ -105,7 +106,8 @@ answer = (function transformEntry(source) {
     r.addQuery('u_project_correlation_id', source.getValue('u_project_correlation_id'));
     r.addQuery('u_cost_type', source.getValue('u_cost_type'));
     r.query();
-    while (r.next()) sum += parseFloat(r.getValue('u_budget')) || 0;
+    var seen = {};
+    while (r.next()) { var k = r.getValue('u_correlation_id'); if (k && seen[k]) continue; seen[k] = true; sum += parseFloat(r.getValue('u_budget')) || 0; }
     if (Math.abs(sum) < 0.005) { ignore = true; return; }
     // A PM already changed this line's cost plan in ServiceNow -> leave it as it is (BSMH 12-30).
     var ex = new GlideRecord('cost_plan');
