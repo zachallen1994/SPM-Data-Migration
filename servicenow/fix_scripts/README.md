@@ -14,3 +14,4 @@ log, then set `DRY_RUN = false` and run again.
 | dev_duplicate_test.js | DEV only: creates / removes one fake project with a demand's Correlation ID to test the duplicate guard. |
 | dev_dates_test.js | DEV only: adds a test copy of a staging row (fake id) so a transform INSERTS a test project; 'remove' cleans up. |
 | prod_14_duplicate_po_cost_plans.js | Deletes duplicate PO cost plans (same project + PO Number) that have no expense lines; keeps the copy with lines. Run after the POs load. |
+| prod_15_duplicate_invoice_lines.js | "MIG Delete duplicate invoice lines": deletes only the extra copies of migrated invoice lines (same project + description + amount), rules off, then rolls the plans up. DRY_RUN = check (PROD: expect groups 0). Run after the invoice transform. |
