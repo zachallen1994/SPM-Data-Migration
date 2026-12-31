@@ -34,6 +34,7 @@ else {
 }
 p.query();
 while (p.next()) projects.push({ id: p.getUniqueValue(), num: p.getValue('number') });
+var evidence = [];
 var total = { projects: 0, projectsWithDuplicates: 0, duplicates: 0, copies: 0, amount: 0, recalcPlans: 0, recalcTasks: 0, seconds: 0 };
 var start = new Date().getTime();
 if (!PROCESSED || !PENDING) { gs.print('STOP: state choices not found'); projects = []; }
@@ -50,8 +51,15 @@ for (var i = 0; i < projects.length; i++) {
     var seen = {}, dups = [];
     while (q.next()) {
         var amt = parseFloat(q.getValue('amount')) || 0; if (!amt) continue;
-        var key = q.getValue('time_card') + '|' + q.getValue('date') + '|' + amt.toFixed(2);
-        if (seen[key]) dups.push({ id: q.getUniqueValue(), task: q.getValue('task'), plan: q.getValue('cost_plan'), amt: amt }); else seen[key] = true;
+        // duplicate = SAME time card + SAME task + SAME date + SAME amount (one card processed twice); the OLDEST stays
+        var key = q.getValue('time_card') + '|' + q.getValue('task') + '|' + q.getValue('date') + '|' + amt.toFixed(2);
+        var me = { id: q.getUniqueValue(), num: q.getValue('number'), created: q.getValue('sys_created_on') };
+        if (seen[key]) {
+            dups.push({ id: me.id, task: q.getValue('task'), plan: q.getValue('cost_plan'), amt: amt });
+            if (evidence.length < 30) evidence.push(pj.num + ' | card ' + q.time_card.getDisplayValue() + ' ' + q.time_card.user.getDisplayValue() +
+                ' week ' + q.time_card.week_starts_on + ' ' + q.time_card.total + ' h | ' + q.getValue('date') + ' ' + amt.toFixed(2) +
+                ' | KEEP ' + seen[key].num + ' (' + seen[key].created + ') | DELETE ' + me.num + ' (' + me.created + ')');
+        } else seen[key] = me;
     }
     if (!dups.length) continue;
     total.projectsWithDuplicates++;
@@ -85,4 +93,6 @@ for (var i = 0; i < projects.length; i++) {
 }
 total.amount = Math.round(total.amount * 100) / 100; total.seconds = Math.round((new Date().getTime() - start) / 1000);
 gs.print((DRY_RUN ? 'DRY RUN ' : '') + JSON.stringify(total));
+gs.print('Evidence - first 30 duplicates (check a few in the UI before the real run): ');
+evidence.forEach(function (e) { gs.print('  ' + e); });
 gs.print('amount = labor overstatement removed from each project actual cost (and again at task level).');
