@@ -12,6 +12,7 @@ var DRY_RUN = true;            // false = delete
 var PROJECT = '';              // one project: number or exact name; '' = every project
 var LIMIT = 5000;              // duplicate groups per run; run again until "left": 0
 var CREATOR_ID = 'ALLE0539';   // migration user
+var ALL_CREATORS = false;      // true = also copies created by OTHER users (PROD 12-31: 243 copies from a 12-23 invoice load run as GREE323); oldest copy still kept
 
 function choice(label) {
     var c = new GlideRecord('sys_choice');
@@ -30,7 +31,7 @@ else {
     var c = { groups: 0, deleted: 0, wouldDelete: 0, keptDiffAmount: 0, plansRolledUp: 0, left: 0 }, diff = [], sample = [], plans = {};
     var ga = new GlideAggregate('fm_expense_line');
     ga.addQuery('short_description', 'STARTSWITH', 'Adaptive invoice');
-    ga.addQuery('sys_created_by', CREATOR_ID);
+    if (!ALL_CREATORS) ga.addQuery('sys_created_by', CREATOR_ID);
     if (projectId) ga.addQuery('task', projectId);
     ga.addAggregate('COUNT');
     ga.groupBy('task'); ga.groupBy('short_description');
@@ -42,7 +43,7 @@ else {
         var l = new GlideRecord('fm_expense_line');
         l.addQuery('task', ga.getValue('task'));
         l.addQuery('short_description', ga.getValue('short_description'));
-        l.addQuery('sys_created_by', CREATOR_ID);
+        if (!ALL_CREATORS) l.addQuery('sys_created_by', CREATOR_ID);
         l.orderBy('sys_created_on');
         l.query();
         var keep = null;
