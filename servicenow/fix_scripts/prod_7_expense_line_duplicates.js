@@ -17,6 +17,7 @@ var PROJECTS = ['PRJ0010360'];        // ✏️ project numbers; [] = every Adap
 var SHARD = '';                       // ✏️ with PROJECTS = []: '0-3', '4-7', '8-b', 'c-f' (project sys_id) for parallel runs
 var TASK_ROLLUPS = true;              // ✏️ false = recalc only the PROJECT Actual cost (1 roll-up per project, much faster);
                                       //    task-level actuals stay as they are until a later run with true
+var CREATOR_ID = 'ALLE0539';        // ✏️ only lines created by this user (the migration) are compared and deleted; '' = any creator
 var MAX_PROJECTS = 2000;                // ✏️ projects per run when PROJECTS = []; run again (done projects find 0 duplicates)
 
 function choice(label) {
@@ -44,6 +45,7 @@ for (var i = 0; i < projects.length; i++) {
     // ---- find duplicates ----
     var q = new GlideRecord('fm_expense_line');
     q.addQuery('time_card.top_task', pj.id); q.addNotNullQuery('time_card'); q.addNullQuery('base_expense'); q.addQuery('state', PROCESSED);
+    if (CREATOR_ID) q.addQuery('sys_created_by', CREATOR_ID);
     q.orderBy('time_card'); q.orderBy('sys_created_on'); q.query();
     var seen = {}, dups = [];
     while (q.next()) {
